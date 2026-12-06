@@ -43,8 +43,9 @@ This is the path an SH-1 owner reported in
 [ride-home issue #4](https://github.com/arashvakil/ride-home/issues/4):
 
 1. In Android Settings → About tablet, tap **Android security patch level**. Chrome opens.
-2. In Chrome, open `github.com/guitarbedlam/bike-hub/releases/latest` and download
-   `BikeHub-<version>.apk`. Tap Open → Install and allow installs from Chrome if asked.
+2. In Chrome, go to **`guitarbedlam.github.io/bike-hub/get`** and tap Download Bike Hub.
+   (The direct link is `github.com/guitarbedlam/bike-hub/releases/latest/download/BikeHub.apk`.)
+   Tap Open → Install and allow installs from Chrome if asked.
 3. Settings → Accessibility → **Bike Hub navigation** → On. This turns on the ride bar.
 4. Open Bike Hub → Settings → Default home app → Bike Hub, then reboot to confirm the
    bike starts in Bike Hub.

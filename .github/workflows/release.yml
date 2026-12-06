@@ -60,7 +60,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           dir="dist/release/v$VERSION"
+          # A fixed-name copy keeps releases/latest/download/BikeHub.apk working for
+          # first installs typed into the bike's browser.
+          cp "$dir/BikeHub-$VERSION.apk" "$dir/BikeHub.apk"
           gh release create "$GITHUB_REF_NAME" \
-            "$dir/BikeHub-$VERSION.apk" "$dir/update.json" "$dir/SHA256SUMS" \
+            "$dir/BikeHub-$VERSION.apk" "$dir/BikeHub.apk" "$dir/update.json" "$dir/SHA256SUMS" \
             --title "Bike Hub $VERSION" --notes "Signed release. The bike offers it as an update automatically." \
             --verify-tag
