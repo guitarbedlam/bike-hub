@@ -1,0 +1,18 @@
+{
+  "tiles": [
+    { "name": "Netflix", "color": "#e5484d", "kind": "app", "package": "com.netflix.mediaclient" },
+    { "name": "YouTube TV", "color": "#ff8a65", "kind": "app", "package": "com.google.android.apps.youtube.unplugged" },
+    { "name": "YouTube", "color": "#ff6b6b", "kind": "web", "url": "https://m.youtube.com/" },
+    { "name": "Plex", "color": "#f5b301", "kind": "app", "package": "com.plexapp.android" },
+    { "name": "Prime Video", "color": "#4cc2ff", "kind": "app", "package": "com.amazon.avod.thirdpartyclient" },
+    { "name": "Disney+", "color": "#7aa2ff", "kind": "app", "package": "com.disney.disneyplus" },
+    { "name": "Spotify", "color": "#3ddc84", "kind": "app", "package": "com.spotify.music" },
+    { "name": "Browser", "color": "#e9eaec", "kind": "web", "url": "https://www.google.com/" }
+  ],
+  "extras": [
+    { "name": "All apps", "color": "#9a9da3", "kind": "native", "action": "apps" },
+    { "name": "Controls", "color": "#9a9da3", "kind": "native", "action": "controls" },
+    { "name": "Settings", "color": "#9a9da3", "kind": "native", "action": "settings" },
+    { "name": "Reload", "color": "#ff4f00", "kind": "reload" }
+  ]
+}

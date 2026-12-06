@@ -1,0 +1,66 @@
+name: Release APK
+
+# Push a tag like v1.0.1 (matching versionName in AndroidManifest.xml) to build, sign
+# and publish a release. The bike's built-in updater finds it within six hours.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, sign and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          cmdline-tools-version: '12266719'
+          log-accepted-android-sdk-licenses: false
+      - name: Install pinned Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - name: Check tag matches the manifest version
+        run: |
+          version=$(python3 -c "import xml.etree.ElementTree as E; print(E.parse('AndroidManifest.xml').getroot().attrib['{http://schemas.android.com/apk/res/android}versionName'])")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match versionName $version" >&2; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Regression and source-boundary checks
+        run: ./scripts/test.sh
+      - name: Build and sign the release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BIKEHUB_KEYSTORE_BASE64 }}
+          BIKEHUB_KEYSTORE_PASSWORD: ${{ secrets.BIKEHUB_KEYSTORE_PASSWORD }}
+          BIKEHUB_EXPECTED_SIGNER_SHA256: ${{ vars.BIKEHUB_EXPECTED_SIGNER_SHA256 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$BIKEHUB_KEYSTORE_PASSWORD" ]; then
+            echo "Add the BIKEHUB_KEYSTORE_BASE64 and BIKEHUB_KEYSTORE_PASSWORD secrets first (see docs/releases.md)." >&2
+            exit 1
+          fi
+          export BIKEHUB_RELEASE_KEYSTORE="$RUNNER_TEMP/bikehub-release.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$BIKEHUB_RELEASE_KEYSTORE"
+          ./build.sh --release
+          rm -f "$BIKEHUB_RELEASE_KEYSTORE"
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="dist/release/v$VERSION"
+          gh release create "$GITHUB_REF_NAME" \
+            "$dir/BikeHub-$VERSION.apk" "$dir/update.json" "$dir/SHA256SUMS" \
+            --title "Bike Hub $VERSION" --notes "Signed release. The bike offers it as an update automatically." \
+            --verify-tag
