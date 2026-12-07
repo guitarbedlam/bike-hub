@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Bike Hub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" class="home">
+  <header class="top">
+    <div class="clock" id="clock">--:--</div>
+    <div class="ride" aria-label="Ride stopwatch">
+      <span class="tval" data-t>00:00</span>
+      <button class="tb" data-go type="button">Start</button>
+      <button class="tb" data-reset type="button">Reset</button>
+    </div>
+    <div class="status">
+      <button class="tb update" id="update" type="button" hidden>Update ready</button>
+      <span id="net">Wi-Fi <b>connected</b></span>
+    </div>
+  </header>
+  <section class="grid" id="grid" aria-label="Services"></section>
+  <nav class="strip" id="strip" aria-label="More"></nav>
+</main>
+
+<section id="viewer" class="viewer" hidden>
+  <header class="ridebar">
+    <button class="tb" id="close" type="button">Home</button>
+    <div class="clock small" data-clock>--:--</div>
+    <div class="sp"></div>
+    <span class="tval" data-t>00:00</span>
+    <button class="tb" data-go type="button">Start</button>
+    <button class="tb" data-reset type="button">Reset</button>
+  </header>
+  <iframe id="frame" title="Video" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
