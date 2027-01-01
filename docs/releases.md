@@ -2,15 +2,17 @@
 
 ## Usual path: GitHub Actions
 
-Start-page changes (anything in `web/`) need no release: merging to `main` redeploys
-GitHub Pages through `.github/workflows/pages.yml`.
+Merging to `main` is the release step.
 
-For an app change:
+- **Start page** (anything in `web/`): `.github/workflows/pages.yml` checks it and
+  redeploys GitHub Pages. Pages already open on the bike reload when a new one is live.
+- **App** (`src/`, `res/`, `AndroidManifest.xml`, `build.sh`): `.github/workflows/release.yml`
+  takes the latest release's version, adds one, then tests, builds, signs and publishes the
+  APK, `update.json` and `SHA256SUMS`. The bike offers it within six hours.
 
-1. Raise `versionCode` and `versionName` in `AndroidManifest.xml` in the PR.
-2. After merging, tag that commit `v<versionName>` (for example `v1.0.1`) and push the tag.
-3. `.github/workflows/release.yml` tests, builds, signs and publishes the APK,
-   `update.json` and `SHA256SUMS` as a GitHub release. The bike offers it within six hours.
+Leave `versionCode` alone. Raise `versionName` in the manifest only for a bigger step, such
+as `1.1.0`. To retry or force a release, run **Release APK** from the Actions tab on `main`.
+To undo one, revert the pull request: the revert ships as the next version.
 
 ### One-time setup
 
@@ -27,9 +29,8 @@ For an app change:
 3. **Secrets** (Settings → Secrets and variables → Actions): `BIKEHUB_KEYSTORE_BASE64`
    with the contents of the `.b64` file, and `BIKEHUB_KEYSTORE_PASSWORD`. Delete the
    `.b64` file afterward.
-4. **Optional pin:** after the first release, copy the printed signer SHA-256 into a
-   repository *variable* `BIKEHUB_EXPECTED_SIGNER_SHA256`. Later releases signed with any
-   other key are then refused.
+4. **Signer pin:** `release.yml` refuses any key other than the one that signed v1.0.0. A
+   `BIKEHUB_EXPECTED_SIGNER_SHA256` repository variable overrides it.
 
 ## Manual path
 

@@ -109,7 +109,7 @@
       if (port) send({ type: 'open', package: t.package });
       else toast(`On the bike, this opens the ${t.name} app`);
     } else if (t.kind === 'web') {
-      if (port) send({ type: 'browse', url: t.url });
+      if (port) send({ type: 'browse', url: t.url, tabs: t.tabs === true });
       else window.open(t.url, '_blank', 'noopener');
     } else if (t.kind === 'embed') {
       openViewer(t.url);
@@ -158,6 +158,21 @@
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(render)
     .catch(() => toast("Couldn't load tiles.json"));
+
+  /* ---- Pick up new deployments without a reboot ----
+     The deploy stamps this page and version.txt with the same commit. If they differ when
+     the rider comes back to the start page, a newer page is live. Never interrupts a video. */
+  const build = document.querySelector('meta[name="build"]').content;
+  const checkBuild = async () => {
+    if (build === 'dev' || document.hidden || !$('viewer').hidden) return;
+    try {
+      const r = await fetch('version.txt', { cache: 'no-store' });
+      const live = r.ok ? (await r.text()).trim() : '';
+      if (/^[0-9a-f]{40}$/.test(live) && live !== build && !document.hidden && $('viewer').hidden) location.reload();
+    } catch (_) {}
+  };
+  document.addEventListener('visibilitychange', checkBuild);
+  setInterval(checkBuild, 10 * 60 * 1000);
 
   /* ---- Connection status ---- */
   const net = () => {

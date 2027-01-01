@@ -1,11 +1,11 @@
 name: Deploy start page
 
 # Every push to main that touches web/ republishes the start page. The bike picks it up
-# the next time the page loads, with nothing to install.
+# when the rider returns to the start page, with nothing to install.
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'scripts/check-web.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check the start page
+        run: python3 scripts/check-web.py
+      - name: Stamp this version so open pages notice it
+        run: |
+          sed -i "s/<meta name=\"build\" content=\"dev\">/<meta name=\"build\" content=\"$GITHUB_SHA\">/" web/index.html
+          grep -q "$GITHUB_SHA" web/index.html
+          echo "$GITHUB_SHA" > web/version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
