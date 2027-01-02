@@ -135,6 +135,7 @@ The build script does not distribute a shared signing key.
   on newer Android versions. OEM policies or protected windows may suppress overlays.
 - The small Home tab intentionally remains visible in other apps. Drag it if it covers
   an app's controls. The temporary tray blocks touches until dismissed.
-- The launcher does not install streaming apps, change subscriptions or read bike sensors.
+- The launcher does not install streaming apps or change subscriptions. The only
+  sensor it reads is a Bluetooth power meter that you pair.
 - No OS replacement, root, bootloader modification, telemetry-blocking or debloating is
   performed. Android's original navigation bars are not modified.
