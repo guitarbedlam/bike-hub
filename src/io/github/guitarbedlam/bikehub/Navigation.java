@@ -206,7 +206,12 @@ public class Navigation extends AccessibilityService {
     clock.setTextColor(Ui.WHITE);
     clock.setTypeface(Typeface.create("sans-serif-medium", 0));
     clock.setPadding(dp(16), 0, dp(14), 0);
+    clock.setGravity(Gravity.CENTER);
+    clock.setText("00:00"); // Room for the widest time, so 9:59 turning 10:00 still fits.
+    clock.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+    clock.setMinWidth(clock.getMeasuredWidth());
     bar.addView(clock);
+    Ui.showTime(clock);
     View divider = new View(this);
     divider.setBackgroundColor(0x47FFFFFF);
     bar.addView(divider, new LinearLayout.LayoutParams(Math.max(1, dp(1)), dp(28)));

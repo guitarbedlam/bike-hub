@@ -16,7 +16,7 @@ final class Ui {
       PAUSE = 0xFFFF9F0A,
       // Glass over the light wallpaper, glass over video, and a key on top of either.
       LIGHT_GLASS = 0x8CFFFFFF,
-      DARK_GLASS = 0xA3101420,
+      DARK_GLASS = 0xB3101420,
       DARK_KEY = 0x2EFFFFFF;
 
   static int dp(Context c, float n) {
@@ -131,6 +131,17 @@ final class Ui {
     v.setTextColor(color);
     v.setFontFeatureSettings("kern");
     return v;
+  }
+
+  /**
+   * Shows the time at once. A TextClock stays empty until it is on screen, so anything measured
+   * before then, such as the ride bar's window, would leave no room for it.
+   */
+  static void showTime(TextClock clock) {
+    boolean day = android.text.format.DateFormat.is24HourFormat(clock.getContext());
+    clock.setText(
+        android.text.format.DateFormat.format(
+            day ? clock.getFormat24Hour() : clock.getFormat12Hour(), System.currentTimeMillis()));
   }
 
   static void feedback(View v) {

@@ -197,7 +197,8 @@ public class Home extends Activity {
     clock.setTextSize(24);
     clock.setTextColor(Ui.INK);
     clock.setPadding(dp(32), 0, 0, 0);
-    header.addView(clock, lp(dp(130), -2));
+    Ui.showTime(clock);
+    header.addView(clock, lp(-2, -2));
     renderAll();
     hint = null;
   }
@@ -252,6 +253,7 @@ public class Home extends Activity {
     c.setTextColor(color);
     c.setTypeface(Typeface.create("sans-serif-medium", 0));
     c.setIncludeFontPadding(false);
+    Ui.showTime(c);
     return c;
   }
 
@@ -440,7 +442,7 @@ public class Home extends Activity {
           });
       TextView label = Ui.text(this, app.name, 17, Ui.INK);
       label.setGravity(Gravity.CENTER);
-      label.setSingleLine(true);
+      label.setMaxLines(1);
       label.setEllipsize(android.text.TextUtils.TruncateAt.END);
       label.setPadding(0, dp(12), 0, dp(8));
       item.addView(label);
