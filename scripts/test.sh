@@ -8,3 +8,4 @@ javac -encoding UTF-8 --release 8 -d "$TEMP" src/io/github/guitarbedlam/bikehub/
 java -cp "$TEMP" io.github.guitarbedlam.bikehub.CoreTests
 python3 scripts/check-public-source.py
 python3 scripts/check-web.py
+if command -v node >/dev/null; then node --check web/icons.js; fi

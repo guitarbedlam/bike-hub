@@ -31,7 +31,7 @@ paths |= set(subprocess.check_output(["git", "ls-files", "--others", "--exclude-
 for relative in filter(None, paths):
     path = ROOT / relative
     assert path.suffix.lower() not in {".apk", ".aab", ".p12", ".jks", ".keystore", ".pem", ".key"}, relative
-    if path.suffix.lower() in {".png", ".jpg", ".webp"}:
+    if path.suffix.lower() in {".png", ".jpg", ".webp", ".woff2"}:
         continue
     data = path.read_text()
     assert not re.search(r"/(?:Users|home)/[A-Za-z0-9_.-]+/", data), relative

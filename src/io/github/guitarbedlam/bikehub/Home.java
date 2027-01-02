@@ -19,7 +19,6 @@ public class Home extends Activity {
   static boolean visible;
   boolean all = false, launching = false;
   LinearLayout root;
-  Ui.Backdrop backdrop;
   TextView hint;
   List<AppCatalog.App> catalog;
   boolean registered;
@@ -60,8 +59,8 @@ public class Home extends Activity {
   public void onCreate(Bundle b) {
     super.onCreate(b);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-    getWindow().setStatusBarColor(0xFF0B101B);
-    getWindow().setNavigationBarColor(0xFF0B101B);
+    getWindow().setStatusBarColor(0xFF4A3A32);
+    getWindow().setNavigationBarColor(0xFF4A3A32);
     createWeb();
   }
 
@@ -150,24 +149,28 @@ public class Home extends Activity {
     }
     catalog = AppCatalog.all(this);
     FrameLayout frame = new FrameLayout(this);
-    backdrop = new Ui.Backdrop(this);
-    frame.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
-    root = Ui.column(this);
-    root.setPadding(dp(76), dp(48), dp(76), dp(36));
-    frame.addView(root, new FrameLayout.LayoutParams(-1, -1));
+    frame.addView(new Ui.Backdrop(this), new FrameLayout.LayoutParams(-1, -1));
     setContentView(frame);
+    if (!all) {
+      renderFallback(frame);
+      return;
+    }
+    root = Ui.column(this);
+    root.setBackgroundColor(0x80140C08); // App names sit straight on the photo here.
+    root.setPadding(dp(48), dp(24), dp(48), dp(20));
+    frame.addView(root, new FrameLayout.LayoutParams(-1, -1));
     LinearLayout header = new LinearLayout(this);
     header.setGravity(Gravity.CENTER_VERTICAL);
     root.addView(header, lp(-1, dp(64)));
-    TextView brand = Ui.text(this, "Bike Hub", 25, Ui.WHITE);
-    brand.setTypeface(Typeface.create("sans-serif-medium", 0));
+    TextView brand = Ui.text(this, "All apps", 34, Ui.WHITE);
+    brand.setTypeface(Typeface.create("sans-serif-light", 0));
     header.addView(brand, lp(0, -2));
     ((LinearLayout.LayoutParams) brand.getLayoutParams()).weight = 1;
     chip(
         header,
-        all ? "Favorites" : "All Apps",
+        "Home",
         () -> {
-          all = !all;
+          all = false;
           render();
         });
     chip(
@@ -179,17 +182,8 @@ public class Home extends Activity {
         });
     if (Updates.get(this).readyVersion() != null)
       chip(header, "Update available", () -> Updates.get(this).show(this));
-    if (web != null && webFailed)
-      chip(
-          header,
-          "Retry start page",
-          () -> {
-            webFailed = false;
-            webLoaded = false;
-            render();
-          });
     chip(header, "Settings", () -> settings());
-    rideTime = Ui.text(this, "", 22, Ui.RIDE);
+    rideTime = Ui.text(this, "", 24, Ui.WHITE);
     rideTime.setFontFeatureSettings("tnum");
     rideTime.setPadding(dp(28), 0, 0, 0);
     header.addView(rideTime);
@@ -201,41 +195,13 @@ public class Home extends Activity {
     TextClock clock = new TextClock(this);
     clock.setFormat12Hour("h:mm");
     clock.setFormat24Hour("HH:mm");
-    clock.setTextSize(22);
-    clock.setTextColor(Ui.MUTED);
+    clock.setTextSize(24);
+    clock.setTextColor(Ui.WHITE);
     clock.setPadding(dp(32), 0, 0, 0);
-    header.addView(clock, lp(dp(130), -2));
-    if (web != null && webFailed && !all) {
-      TextView warn =
-          Ui.text(
-              this, "Couldn't load the start page. Showing your saved apps instead.", 16, 0xFF141517);
-      warn.setBackground(Ui.shape(0xFFF8D699, 12, this));
-      warn.setPadding(dp(16), dp(10), dp(16), dp(10));
-      LinearLayout.LayoutParams wp = lp(-2, -2);
-      wp.topMargin = dp(12);
-      root.addView(warn, wp);
-    }
-    if (all) renderAll();
-    else renderFavorites();
-    LinearLayout footer = new LinearLayout(this);
-    footer.setGravity(Gravity.CENTER_VERTICAL);
-    root.addView(footer, lp(-1, dp(44)));
-    hint =
-        Ui.text(
-            this,
-            Navigation.live == null
-                ? "Enable Home access →"
-                : "Tap an app · Hold to arrange · Hold Home inside apps for controls",
-            15,
-            Navigation.live == null ? 0xFFF8D699 : Ui.MUTED);
-    footer.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
-    if (Navigation.live == null) hint.setOnClickListener(v -> navigationSetup());
-    TextClock date = new TextClock(this);
-    date.setFormat12Hour("EEEE, MMMM d");
-    date.setFormat24Hour("EEEE, MMMM d");
-    date.setTextSize(15);
-    date.setTextColor(Ui.MUTED);
-    footer.addView(date);
+    Ui.showTime(clock);
+    header.addView(clock, lp(-2, -2));
+    renderAll();
+    hint = null;
   }
 
   void chip(LinearLayout row, String label, Runnable action) {
@@ -245,89 +211,203 @@ public class Home extends Activity {
     row.addView(b, p);
   }
 
-  void renderFavorites() {
+  /** A length on the start page's 1920 x 1080 layout, so both home screens line up. */
+  int px(float n) {
+    android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+    return Math.round(n * Math.min(m.widthPixels / 1920f, m.heightPixels / 1080f));
+  }
+
+  TextView label(String s, float size, int color, boolean strong) {
+    TextView v = Ui.text(this, s, 16, color);
+    v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(size));
+    if (strong) v.setTypeface(Typeface.create("sans-serif-medium", 0));
+    return v;
+  }
+
+  TextView glassButton(String s, Runnable action) {
+    TextView b = Ui.button(this, s, action);
+    b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(32));
+    b.setPadding(px(28), 0, px(28), 0);
+    b.setMinHeight(0);
+    b.setMaxLines(1);
+    return b;
+  }
+
+  void place(FrameLayout frame, View v, int x, int y, int w, int h) {
+    FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(px(w), px(h));
+    p.leftMargin = px(x);
+    p.topMargin = px(y);
+    frame.addView(v, p);
+  }
+
+  LinearLayout card() {
+    LinearLayout l = Ui.column(this);
+    l.setBackground(Ui.glass(this, Ui.GLASS, px(48)));
+    return l;
+  }
+
+  TextClock textClock(String format12, String format24, float size, String font) {
+    TextClock c = new TextClock(this);
+    c.setFormat12Hour(format12);
+    c.setFormat24Hour(format24);
+    c.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(size));
+    c.setTextColor(Ui.WHITE);
+    c.setTypeface(Typeface.create(font, 0));
+    c.setIncludeFontPadding(false);
+    Ui.showTime(c);
+    return c;
+  }
+
+  /** The home screen when the start page can't load: the clock, stopwatch and saved apps. */
+  void renderFallback(FrameLayout screen) {
+    FrameLayout stage = new FrameLayout(this);
+    screen.addView(stage, new FrameLayout.LayoutParams(px(1920), px(1080), Gravity.CENTER));
+    LinearLayout now = Ui.column(this);
+    now.addView(textClock("h:mm", "HH:mm", 176, "sans-serif-thin"));
+    TextClock date = textClock("EEEE, MMMM d", "EEEE, MMMM d", 38, "sans-serif");
+    date.setPadding(0, px(14), 0, 0);
+    now.addView(date);
+    place(stage, now, 96, 56, 760, 300);
+    LinearLayout menu = new LinearLayout(this);
+    menu.setGravity(Gravity.RIGHT);
+    place(stage, menu, 760, 72, 1064, 76);
+    if (Updates.get(this).readyVersion() != null)
+      menuItem(menu, "Update ready", () -> Updates.get(this).show(this));
+    if (Navigation.live == null) menuItem(menu, "Turn on the ride bar", () -> navigationSetup());
+    menuItem(menu, "Controls", () -> nativeAction("controls"));
+    menuItem(menu, "Settings", () -> settings());
+
+    LinearLayout ride = card();
+    ride.setPadding(px(36), px(30), px(36), px(36));
+    ride.addView(title("Ride time"));
+    rideTime = label("", 100, Ui.WHITE, false);
+    rideTime.setTypeface(Typeface.create("sans-serif-thin", 0));
+    rideTime.setFontFeatureSettings("tnum");
+    rideTime.setIncludeFontPadding(false);
+    rideTime.setGravity(Gravity.CENTER_VERTICAL);
+    rideTime.setMaxLines(1);
+    ride.addView(rideTime, new LinearLayout.LayoutParams(-1, 0, 1));
+    LinearLayout keys = new LinearLayout(this);
+    rideToggle = glassButton("Start", () -> RideClock.get(this).toggle());
+    keys.addView(rideToggle, share(0));
+    keys.addView(glassButton("Reset", () -> RideClock.get(this).reset()), share(16));
+    ride.addView(keys, lp(-1, px(84)));
+    place(stage, ride, 96, 436, 411, 356);
+    updateNativeRide();
+
+    LinearLayout panel = card();
+    panel.setPadding(px(40), px(30), px(40), px(36));
+    boolean noPage = web == null;
+    panel.addView(title(noPage ? "Your apps" : "Can't load the start page"));
+    TextView detail =
+        label(
+            noPage
+                ? "This tablet can't show the start page, so your saved apps are below."
+                : "Your streaming apps need Wi-Fi. Ride time and your saved apps still work.",
+            30,
+            Ui.MUTED,
+            false);
+    detail.setPadding(0, px(10), 0, 0);
+    panel.addView(detail);
+    panel.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
+    LinearLayout actions = new LinearLayout(this);
+    if (!noPage) {
+      TextView retry =
+          glassButton(
+              "Try again",
+              () -> {
+                webFailed = false;
+                webLoaded = false;
+                render();
+              });
+      retry.setTextColor(Ui.INK);
+      Ui.key(retry, Ui.SOLID);
+      actions.addView(retry, share(0));
+    }
+    actions.addView(
+        glassButton("Wi-Fi settings", () -> open(new Intent(Settings.ACTION_WIFI_SETTINGS))),
+        share(noPage ? 0 : 16));
+    actions.addView(glassButton("All apps", () -> nativeAction("apps")), share(16));
+    actions.addView(glassButton("Edit saved apps", () -> editMenu()), share(16));
+    panel.addView(actions, lp(-1, px(84)));
+    place(stage, panel, 535, 436, 1289, 356);
+
+    root = card();
+    root.setPadding(px(24), px(20), px(24), px(14));
+    renderFavorites(root);
+    FrameLayout.LayoutParams dock =
+        new FrameLayout.LayoutParams(-2, px(190), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+    dock.bottomMargin = px(44);
+    stage.addView(root, dock);
+    hint = null;
+  }
+
+  TextView title(String s) {
+    TextView v = label(s, 46, Ui.WHITE, false);
+    v.setTypeface(Typeface.create("sans-serif-light", 0));
+    return v;
+  }
+
+  LinearLayout.LayoutParams share(int left) {
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+    p.leftMargin = px(left);
+    return p;
+  }
+
+  void menuItem(LinearLayout row, String name, Runnable action) {
+    TextView b = glassButton(name, action);
+    b.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px(28));
+    LinearLayout.LayoutParams p = lp(-2, -1);
+    p.leftMargin = px(16);
+    row.addView(b, p);
+  }
+
+  void renderFavorites(LinearLayout panel) {
     List<AppCatalog.App> favorites = AppCatalog.favorites(this, catalog);
-    View breathingRoom = new View(this);
-    root.addView(breathingRoom, new LinearLayout.LayoutParams(-1, 0, 1));
-    LinearLayout hero = Ui.column(this);
-    hero.setGravity(Gravity.CENTER_VERTICAL);
-    root.addView(hero, lp(-1, dp(112)));
-    TextView titleView = Ui.text(this, "Favorites", 36, Ui.WHITE);
-    titleView.setTypeface(Typeface.create("sans-serif-medium", 0));
-    hero.addView(titleView);
     HorizontalScrollView scroll = new HorizontalScrollView(this);
-    scroll.setClipChildren(false);
-    scroll.setClipToPadding(false);
     scroll.setHorizontalScrollBarEnabled(false);
-    scroll.setPadding(0, dp(16), 0, dp(10));
-    root.addView(scroll, lp(-1, dp(324)));
+    panel.addView(scroll, new LinearLayout.LayoutParams(-2, -1));
     LinearLayout row = new LinearLayout(this);
-    row.setClipChildren(false);
-    row.setClipToPadding(false);
-    scroll.addView(row);
-    int width =
-        Math.max(
-            dp(260),
-            Math.min(dp(410), (getResources().getDisplayMetrics().widthPixels - dp(152 + 96)) / 4));
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    scroll.addView(row, new FrameLayout.LayoutParams(-2, -1));
     for (AppCatalog.App app : favorites) {
       LinearLayout item = Ui.column(this);
-      item.setClipChildren(false);
-      LinearLayout.LayoutParams ip = lp(width, -1);
-      ip.rightMargin = dp(28);
+      item.setGravity(Gravity.CENTER_HORIZONTAL);
+      LinearLayout.LayoutParams ip = lp(px(160), -2);
       row.addView(item, ip);
       Ui.Card card = new Ui.Card(this, app);
-      item.addView(card, lp(-1, dp(252)));
-      card.setOnClickListener(v -> launch(app));
-      card.setOnLongClickListener(
-          v -> {
-            editFavorite(app);
-            return true;
-          });
-      item.setOnClickListener(v -> launch(app));
-      item.setOnLongClickListener(
-          v -> {
-            editFavorite(app);
-            return true;
-          });
-      TextView label = Ui.text(this, app.name, 20, Ui.WHITE);
-      label.setGravity(Gravity.CENTER);
-      label.setPadding(0, dp(18), 0, 0);
-      label.setMaxLines(1);
-      label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-      item.addView(label, lp(-1, -2));
+      item.addView(card, lp(px(104), px(104)));
+      for (View v : new View[] {card, item}) {
+        v.setOnClickListener(w -> launch(app));
+        v.setOnLongClickListener(
+            w -> {
+              editFavorite(app);
+              return true;
+            });
+      }
+      TextView name = label(app.name, 24, Ui.WHITE, true);
+      name.setGravity(Gravity.CENTER);
+      name.setPadding(0, px(8), 0, 0);
+      name.setMaxLines(1);
+      name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+      item.addView(name, lp(-1, -2));
     }
-    if (favorites.isEmpty()) {
-      TextView add = Ui.button(this, "+ Add a favorite", () -> chooseApp(null));
-      row.addView(add, lp(width, dp(234)));
-    }
-
-    LinearLayout lower = new LinearLayout(this);
-    lower.setGravity(Gravity.CENTER_VERTICAL);
-    LinearLayout.LayoutParams lowerP = lp(-1, 0);
-    lowerP.height = dp(90);
-    lowerP.weight = 0;
-    root.addView(lower, lowerP);
-    TextView arrange = Ui.button(this, "Edit favorites", () -> editMenu());
-    lower.addView(arrange, lp(-2, dp(54)));
-    root.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
+    if (favorites.isEmpty())
+      row.addView(glassButton("+ Add a saved app", () -> chooseApp(null)), lp(-2, px(96)));
   }
 
   void renderAll() {
-    TextView title = Ui.text(this, "All Apps", 43, Ui.WHITE);
-    title.setTypeface(Typeface.create("sans-serif-medium", 0));
-    LinearLayout.LayoutParams tp = lp(-1, -2);
-    tp.topMargin = dp(38);
-    tp.bottomMargin = dp(26);
-    root.addView(title, tp);
     ScrollView scroll = new ScrollView(this);
     scroll.setClipToPadding(false);
     scroll.setPadding(dp(8), dp(8), dp(8), dp(8));
-    root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+    LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1);
+    sp.topMargin = dp(20);
+    root.addView(scroll, sp);
     GridLayout grid = new GridLayout(this);
     int cols = Math.max(2, Math.min(6, getResources().getDisplayMetrics().widthPixels / dp(290)));
     grid.setColumnCount(cols);
     scroll.addView(grid);
-    int width = (getResources().getDisplayMetrics().widthPixels - dp(168)) / cols - dp(20);
+    int width = (getResources().getDisplayMetrics().widthPixels - dp(112)) / cols - dp(20);
     for (AppCatalog.App app : catalog) {
       LinearLayout item = Ui.column(this);
       Ui.Card card = new Ui.Card(this, app);
@@ -346,7 +426,7 @@ public class Home extends Activity {
           });
       TextView label = Ui.text(this, app.name, 17, Ui.WHITE);
       label.setGravity(Gravity.CENTER);
-      label.setSingleLine(true);
+      label.setMaxLines(1);
       label.setEllipsize(android.text.TextUtils.TruncateAt.END);
       label.setPadding(0, dp(12), 0, dp(8));
       item.addView(label);
@@ -362,7 +442,7 @@ public class Home extends Activity {
     Dialog dialog = new Dialog(this);
     LinearLayout content = Ui.column(this);
     content.setPadding(dp(30), dp(28), dp(30), dp(24));
-    content.setBackground(Ui.shape(0xFF171F30, 28, this));
+    content.setBackground(Ui.glass(this, 0xF53A2B24, dp(32)));
     TextView heading = Ui.text(this, title, 28, Ui.WHITE);
     heading.setTypeface(Typeface.create("sans-serif-medium", 0));
     content.addView(heading);
@@ -399,7 +479,7 @@ public class Home extends Activity {
       w.setBackgroundDrawableResource(android.R.color.transparent);
       w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
       WindowManager.LayoutParams params = w.getAttributes();
-      params.dimAmount = .65f;
+      params.dimAmount = .5f;
       w.setAttributes(params);
       w.setLayout(
           dp(580),
@@ -580,7 +660,7 @@ public class Home extends Activity {
       web = null; // No usable WebView on this tablet: the native favorites stay the home screen.
       return;
     }
-    web.setBackgroundColor(0xFF141517);
+    web.setBackgroundColor(0xFF4A3A32);
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -811,6 +891,6 @@ public class Home extends Activity {
     if (rideTime == null || rideToggle == null || rideTime.getParent() == null) return;
     Stopwatch s = RideClock.get(this).state();
     rideTime.setText(Stopwatch.format(s.elapsed(RideClock.now())));
-    rideToggle.setText(s.running ? "Pause" : "Start");
+    Ui.startPause(rideToggle, s.running);
   }
 }

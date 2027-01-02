@@ -18,7 +18,7 @@ classes or subscriptions.
 
 - **Start page.** `Home.java` shows the hosted page full screen in a WebView. If the page
   can't load and isn't cached, the app shows Ride Home's native favorites with a
-  "Retry start page" button, so the bike is never stuck.
+  "Try again" button, so the bike is never stuck.
 - **Ride bar.** Inside other apps, the accessibility overlay (`Navigation.java`) shows a
   floating bar: Home, clock, stopwatch, Start/Pause and Reset. Drag it by Home; it snaps to
   the nearer side. Tap Home to return, hold it for Back, recent apps, Settings and volume.
@@ -54,7 +54,12 @@ Each entry in `web/tiles.json` has a `name`, a `color` (`#rrggbb`) and a `kind`:
 | `native` | `action`: `apps`, `controls`, `settings` or `updates` | Opens that Bike Hub screen. |
 | `reload` | none | Reloads the start page. |
 
-The grid shows up to 8 tiles; `extras` fills the bottom row (up to 4).
+The Dock shows up to 8 tiles, then up to 4 `extras`. The cards above it are the three tiles
+opened last on this tablet. A tile's icon comes from [`web/icons.js`](web/icons.js), matched by
+name; without one, it shows its first letter on its `color`.
+
+To change the background, replace `web/art/background.jpg` (1920 × 1080). `setBackground(url)` in
+`web/app.js` switches it while the page is open and redraws the glass to match.
 
 ## Develop
 

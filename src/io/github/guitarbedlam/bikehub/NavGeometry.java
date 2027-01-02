@@ -17,4 +17,17 @@ final class NavGeometry {
     if (Float.isNaN(fraction) || Float.isInfinite(fraction)) fraction = .48f;
     return clamp(Math.round(fraction * height), top, height - tabHeight - bottom);
   }
+
+  /** Top of a panel placed below an anchor, else above it, else as close as the screen allows. */
+  static int besideY(int screen, int anchorY, int anchorH, int panelH, int gap, int margin) {
+    int below = anchorY + anchorH + gap;
+    if (below + panelH + margin <= screen) return below;
+    int above = anchorY - gap - panelH;
+    if (above >= margin) return above;
+    return clamp(anchorY, margin, Math.max(margin, screen - margin - panelH));
+  }
+
+  static boolean overlaps(int y, int height, int otherY, int otherHeight) {
+    return y < otherY + otherHeight && otherY < y + height;
+  }
 }
