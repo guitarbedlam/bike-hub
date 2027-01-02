@@ -40,13 +40,12 @@ Each entry in `web/tiles.json` has a `name`, a `color` (`#rrggbb`) and a `kind`:
 | `native` | `action`: `apps`, `controls`, `settings` or `updates` | Opens that Bike Hub screen. |
 | `reload` | none | Reloads the start page. |
 
-The grid shows up to 8 tiles; `extras` fills the Dock (up to 4). A tile's icon comes from
-[`web/icons.js`](web/icons.js), matched by name; without one, it shows its first letter on
-its `color`.
+The Dock shows up to 8 tiles, then up to 4 `extras`. The cards above it are the three tiles
+opened last on this tablet. A tile's icon comes from [`web/icons.js`](web/icons.js), matched by
+name; without one, it shows its first letter on its `color`.
 
-The Liquid Glass look uses pictures drawn ahead of time by `scripts/render-wallpaper.cjs`,
-because live blur is slow on this tablet. Rerun it after changing the wallpaper or moving
-the clock, ride or Dock panel.
+To change the background, replace `web/art/background.jpg` (1920 × 1080). `setBackground(url)` in
+`web/app.js` switches it while the page is open and redraws the glass to match.
 
 ## Develop
 

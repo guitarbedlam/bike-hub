@@ -9,15 +9,13 @@ import android.widget.*;
 
 final class Ui {
   static final int WHITE = 0xFFFFFFFF,
-      INK = 0xFF111820,
-      INK_MUTED = 0xFF2C3846,
-      BLUE = 0xFF0A6FE0,
-      GO = 0xFF34D860,
-      PAUSE = 0xFFFF9F0A,
-      // Glass over the light wallpaper, glass over video, and a key on top of either.
-      LIGHT_GLASS = 0x8CFFFFFF,
-      DARK_GLASS = 0xB3101420,
-      DARK_KEY = 0x2EFFFFFF;
+      MUTED = 0xFFE6DDD8,
+      INK = 0xFF2A1E18,
+      // Dark glass over the photo or a video, a key on top of it, and the one solid key.
+      GLASS = 0xA32C1E18,
+      BAR_GLASS = 0xB81C1614,
+      KEY = 0x33FFFFFF,
+      SOLID = 0xF0FFFFFF;
 
   static int dp(Context c, float n) {
     return Math.round(n * c.getResources().getDisplayMetrics().density);
@@ -105,7 +103,7 @@ final class Ui {
     Context c = v.getContext();
     StateListDrawable states = new StateListDrawable();
     states.addState(
-        new int[] {android.R.attr.state_focused}, new Glass(c, fill, dp(c, 200), 0xFF0A5FD0));
+        new int[] {android.R.attr.state_focused}, new Glass(c, fill, dp(c, 200), 0xFFFFFFFF));
     states.addState(new int[] {}, glass(c, fill, dp(c, 200)));
     v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), states, null));
   }
@@ -115,8 +113,8 @@ final class Ui {
     if (label.contentEquals(v.getText()) && v.getTag() != null) return;
     v.setText(label);
     v.setTag(label);
-    v.setTextColor(0xFF10151C);
-    key(v, running ? PAUSE : GO);
+    v.setTextColor(INK);
+    key(v, SOLID);
   }
 
   static Drawable icon(Context c, String name) {
@@ -166,12 +164,12 @@ final class Ui {
   }
 
   static TextView button(Context c, String label, Runnable action) {
-    TextView v = text(c, label, 17, INK);
+    TextView v = text(c, label, 17, WHITE);
     v.setTypeface(Typeface.create("sans-serif-medium", 0));
     v.setGravity(Gravity.CENTER);
     v.setPadding(dp(c, 22), 0, dp(c, 22), 0);
     v.setMinHeight(dp(c, 54));
-    key(v, LIGHT_GLASS);
+    key(v, KEY);
     feedback(v);
     v.setOnClickListener(w -> action.run());
     return v;
@@ -183,12 +181,16 @@ final class Ui {
     return l;
   }
 
-  /** The start page's wallpaper, filling the screen. */
+  /** The start page's photo, filling the screen and shaded so white text stays readable. */
   static class Backdrop extends ImageView {
     Backdrop(Context c) {
       super(c);
-      setImageDrawable(icon(c, "wallpaper"));
+      setImageDrawable(icon(c, "background"));
       setScaleType(ScaleType.CENTER_CROP);
+      setForeground(
+          new GradientDrawable(
+              GradientDrawable.Orientation.TOP_BOTTOM,
+              new int[] {0x6B140C08, 0x14140C08, 0x4D140C08}));
       setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
   }
@@ -253,7 +255,7 @@ final class Ui {
     @Override
     protected void onDraw(Canvas c) {
       int w = getWidth(), h = getHeight();
-      Drawable pane = glass(getContext(), isPressed() ? 0xCCFFFFFF : LIGHT_GLASS, h * .27f);
+      Drawable pane = glass(getContext(), isPressed() ? 0x66FFFFFF : KEY, h * .27f);
       pane.setBounds(0, 0, w, h);
       pane.draw(c);
       int size = (int) Math.min(h * .6f, w * .6f);

@@ -11,6 +11,10 @@ Authors, under the SIL Open Font License 1.1 in [web/art/inter-LICENSE.txt](web/
 
 The JDK and Android SDK are external build tools governed by their own licenses.
 
+The background photo (`web/art/background.jpg` and the same file in `res/drawable-nodpi`) is
+"DSC2943" by kcpru, from Ubuntu's `ubuntu-wallpapers-jammy` package, resized to 1920 x 1080.
+It is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT.
+
 Installed app names and icons are obtained through Android's package manager. Service
 names in `web/tiles.json` are only labels for links to those services; their names and
 trademarks remain their owners' property and imply no endorsement.

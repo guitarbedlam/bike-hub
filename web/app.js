@@ -40,6 +40,43 @@
     $('date').textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   };
 
+  /* ---- Background photo and glass ----
+     setBackground(url) is all it takes to change the photo. It blurs a small copy once, and
+     alignGlass() lines each pane up with the photo behind it. A photo from another site has
+     to allow cross-origin use; otherwise the panes fall back to a plain tint. */
+  let photo = null;
+  const alignGlass = () => {
+    if (!photo) return;
+    const scale = Math.max(innerWidth / photo.width, innerHeight / photo.height);
+    const w = photo.width * scale, h = photo.height * scale;
+    document.querySelectorAll('.glass').forEach(el => {
+      const at = el.getBoundingClientRect();
+      if (!at.width) return;
+      el.style.setProperty('--bw', `${w}px`);
+      el.style.setProperty('--bh', `${h}px`);
+      el.style.setProperty('--x', `${(innerWidth - w) / 2 - at.left}px`);
+      el.style.setProperty('--y', `${(innerHeight - h) / 2 - at.top}px`);
+    });
+  };
+  const blurred = img => {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 320; c.height = 180;
+    g.filter = 'blur(7px) saturate(1.25)';
+    g.drawImage(img, -16, -9, 352, 198); // Overdrawn, so the edges don't fade out.
+    return c.toDataURL('image/jpeg', 0.9);
+  };
+  const setBackground = async url => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = url;
+    try { await img.decode(); } catch (_) { return; } // Keep the current one.
+    photo = { width: img.naturalWidth, height: img.naturalHeight };
+    document.body.style.backgroundImage = `url("${url}")`;
+    document.documentElement.style.setProperty('--blur', `url("${blurred(img)}")`);
+    alignGlass();
+  };
+  window.addEventListener('resize', alignGlass);
+
   /* ---- Stopwatch: owned by the app when connected, local otherwise ---- */
   let ride = { running: false, elapsed: 0, at: Date.now() };
   const LOCAL = 'bikehub-ride';
@@ -52,10 +89,12 @@
   };
   const drawRide = () => {
     const v = fmt(elapsedNow());
-    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = v; });
+    document.querySelectorAll('[data-t]').forEach(el => {
+      el.textContent = v;
+      el.classList.toggle('long', v.length > 5);
+    });
     document.querySelectorAll('[data-go]').forEach(el => {
       el.textContent = ride.running ? 'Pause' : 'Start';
-      el.classList.toggle('running', ride.running);
     });
   };
   const saveLocal = () => { try { localStorage.setItem(LOCAL, JSON.stringify(ride)); } catch (_) {} };
@@ -84,8 +123,10 @@
       const btn = $('update');
       btn.hidden = !m.version;
       if (m.version) btn.textContent = `Update ${m.version} ready`;
+      alignGlass();
     } else if (m.type === 'openFailed') {
       toast(`${names[m.package] || 'That app'} isn't installed on this bike yet`);
+      forget(names[m.package]);
     } else if (m.type === 'back') {
       closeViewer();
     }
@@ -102,6 +143,7 @@
     $('frame').src = 'about:blank';
     $('viewer').hidden = true;
     $('home').hidden = false;
+    drawCards();
   }
   $('close').addEventListener('click', closeViewer);
 
@@ -115,7 +157,32 @@
     (t.kind === 'native' && ['apps', 'controls', 'settings', 'updates'].includes(t.action)) ||
     t.kind === 'reload');
 
+  /* ---- Recently opened services, kept on this tablet only ---- */
+  const RECENT = 'bikehub-recent';
+  let recent = {};
+  try { recent = JSON.parse(localStorage.getItem(RECENT)) || {}; } catch (_) {}
+  const saveRecent = () => { try { localStorage.setItem(RECENT, JSON.stringify(recent)); } catch (_) {} };
+  const openedText = at => {
+    if (!at) return 'Tap to open';
+    const then = new Date(at), midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    if (then >= midnight) return `Opened today, ${then.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    midnight.setDate(midnight.getDate() - 1);
+    if (then >= midnight) return 'Opened yesterday';
+    return `Opened ${then.toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+  };
+  function forget(name) {
+    delete recent[name];
+    saveRecent();
+    drawCards();
+  }
+
   const activate = t => {
+    if (t.kind === 'app' || t.kind === 'web' || t.kind === 'embed') {
+      recent[t.name] = Date.now();
+      saveRecent();
+      setTimeout(drawCards, 1000); // Once the service covers the page, not under the finger.
+    }
     if (t.kind === 'app') {
       if (port) send({ type: 'open', package: t.package });
       else toast(`On the bike, this opens the ${t.name} app`);
@@ -137,7 +204,7 @@
     const art = (window.BIKE_ICONS || {})[t.name] || {};
     const box = document.createElement('span');
     box.className = 'icon';
-    box.style.background = art.bg || (COLOR.test(t.color || '') ? t.color : '#727884');
+    box.style.background = art.bg || (art.line && 'rgba(255,255,255,.22)') || (COLOR.test(t.color || '') ? t.color : '#727884');
     if (art.ink) box.style.color = art.ink;
     if (!art.fill && !art.line) {
       const text = document.createElement('span');
@@ -183,16 +250,43 @@
     return b;
   };
 
+  /* Four cards: the fixed ones in index.html, then the services opened last. Another fixed
+     card, such as live ride stats, takes the place of one service. */
+  let tiles = [];
+  function drawCards() {
+    document.querySelectorAll('#cards .open').forEach(el => el.remove());
+    const room = Math.max(0, 4 - $('cards').children.length);
+    const at = t => Number(recent[t.name]) || 0;
+    const top = tiles.map((t, i) => ({ t, i })).sort((a, b) => at(b.t) - at(a.t) || a.i - b.i).slice(0, room);
+    $('cards').append(...top.map(({ t }) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'card glass open';
+      const head = document.createElement('div'), title = document.createElement('div'), sub = document.createElement('div');
+      title.className = 'title';
+      title.textContent = t.name;
+      sub.className = 'sub';
+      sub.textContent = openedText(at(t));
+      head.append(title, sub);
+      const icon = iconEl(t);
+      icon.setAttribute('aria-hidden', 'true');
+      b.append(head, icon);
+      b.addEventListener('click', () => activate(t));
+      return b;
+    }));
+    alignGlass();
+  }
+
   const render = cfg => {
-    const tiles = (cfg.tiles || []).filter(valid).slice(0, 8);
+    tiles = (cfg.tiles || []).filter(valid).slice(0, 8);
     const extras = (cfg.extras || []).filter(valid).slice(0, 4);
     names = {};
     tiles.forEach(t => { if (t.package) names[t.package] = t.name; });
-    $('grid').textContent = '';
-    $('grid').append(...tiles.map(tileEl));
-    $('strip').textContent = '';
-    $('strip').append(...extras.map(tileEl));
-    $('grid').style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(tiles.length / 4))}, minmax(0, 1fr))`;
+    const split = document.createElement('span');
+    split.className = 'split';
+    $('dock').textContent = '';
+    $('dock').append(...tiles.map(tileEl), ...(extras.length ? [split] : []), ...extras.map(tileEl));
+    drawCards();
   };
 
   fetch('tiles.json', { cache: 'no-cache' })
@@ -205,10 +299,12 @@
     const on = navigator.onLine;
     $('net').classList.toggle('off', !on);
     $('net').querySelector('span').textContent = on ? 'Connected' : 'Offline';
+    alignGlass();
   };
   window.addEventListener('online', net);
   window.addEventListener('offline', net);
 
+  setBackground('art/background.jpg');
   tickClock(); drawRide(); net();
   setInterval(tickClock, 5000);
   setInterval(drawRide, 500);

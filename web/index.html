@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" style="color-scheme:light;background:#a5d8f5">
+<html lang="en" style="background:#4a3a32">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,28 +8,27 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="shade"></div>
 <main id="home" class="home">
-  <header class="top">
-    <div class="pill glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16" r="3.7"/><circle cx="18.5" cy="16" r="3.7"/><path d="M5.500 16l4-7h6l3 7M9.500 9l3 7h-7M12.500 16l3-7-.8-3h2.600M8 6.500h3"/></svg>Bike Hub</div>
-    <div class="status">
-      <button class="pill glass update" id="update" type="button" hidden>Update ready</button>
-      <div class="pill glass" id="net"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.500 9.500a14 14 0 0 1 19 0M6 13.300a9 9 0 0 1 12 0M9.300 17a4 4 0 0 1 5.400 0"/><path d="M12 20.200v.1"/></svg><span>Connected</span></div>
-    </div>
-  </header>
-  <section class="clock-card glass" aria-label="Clock">
+  <section class="now" aria-label="Clock">
     <div class="clock" data-clock>--:--</div>
     <div class="date" id="date"></div>
   </section>
-  <section class="ride-card glass" aria-label="Ride stopwatch">
-    <div class="label">Ride time</div>
-    <div class="tval" data-t>00:00</div>
-    <div class="keys">
-      <button class="key" data-go type="button">Start</button>
-      <button class="key" data-reset type="button">Reset</button>
+  <div class="status">
+    <button class="pill glass" id="update" type="button" hidden>Update ready</button>
+    <div class="pill glass" id="net"><i></i><span>Connected</span></div>
+  </div>
+  <section class="cards" id="cards">
+    <div class="card glass ride" role="group" aria-label="Ride stopwatch">
+      <div class="title">Ride time</div>
+      <div class="tval" data-t>00:00</div>
+      <div class="keys">
+        <button class="key" data-go type="button">Start</button>
+        <button class="key" data-reset type="button">Reset</button>
+      </div>
     </div>
   </section>
-  <section class="grid" id="grid" aria-label="Services"></section>
-  <nav class="dock glass" id="strip" aria-label="Dock"></nav>
+  <nav class="dock" aria-label="Dock"><div class="tray glass" id="dock"></div></nav>
 </main>
 
 <section id="viewer" class="viewer" hidden>

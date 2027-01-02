@@ -182,7 +182,7 @@ public class Navigation extends AccessibilityService {
     LinearLayout bar = new LinearLayout(this);
     bar.setGravity(Gravity.CENTER_VERTICAL);
     bar.setPadding(dp(8), dp(8), dp(8), dp(8));
-    bar.setBackground(Ui.glass(this, Ui.DARK_GLASS, dp(34)));
+    bar.setBackground(Ui.glass(this, Ui.BAR_GLASS, dp(34)));
     // The grip drags the bar, taps go Home, and a hold opens the controls tray.
     TextView grip = Ui.text(this, "Home", 16, Ui.WHITE);
     grip.setTypeface(Typeface.create("sans-serif-medium", 0));
@@ -192,7 +192,7 @@ public class Navigation extends AccessibilityService {
     house.setBounds(0, 0, dp(24), dp(24));
     grip.setCompoundDrawables(house, null, null, null);
     grip.setCompoundDrawablePadding(dp(8));
-    Ui.key(grip, Ui.DARK_KEY);
+    Ui.key(grip, Ui.KEY);
     grip.setContentDescription("Home. Hold for controls. Drag to move.");
     grip.setFocusable(true);
     grip.setClickable(true);
@@ -254,7 +254,7 @@ public class Navigation extends AccessibilityService {
     TextView b = Ui.button(this, label, action);
     b.setTextSize(15);
     b.setTextColor(Ui.WHITE);
-    Ui.key(b, Ui.DARK_KEY);
+    Ui.key(b, Ui.KEY);
     b.setMinHeight(dp(48));
     b.setPadding(dp(16), 0, dp(16), 0);
     return b;
@@ -328,19 +328,19 @@ public class Navigation extends AccessibilityService {
   LinearLayout buildPanel() {
     LinearLayout panel = Ui.column(this);
     panel.setPadding(dp(16), dp(16), dp(16), dp(16));
-    panel.setBackground(Ui.glass(this, Ui.DARK_GLASS, dp(44)));
+    panel.setBackground(Ui.glass(this, Ui.BAR_GLASS, dp(44)));
     panel.setOnClickListener(v -> scheduleDismiss());
     LinearLayout first = new LinearLayout(this), second = new LinearLayout(this);
     panel.addView(first);
     panel.addView(second);
-    control(first, "Back", "ic_back", Ui.BLUE, () -> global(GLOBAL_ACTION_BACK));
-    control(first, "Home", "ic_home", Ui.BLUE, () -> goHome());
-    control(second, "Apps", "ic_apps", 0xFF6A7280, () -> global(GLOBAL_ACTION_RECENTS));
+    control(first, "Back", "ic_back", 0x3DFFFFFF, () -> global(GLOBAL_ACTION_BACK));
+    control(first, "Home", "ic_home", 0x3DFFFFFF, () -> goHome());
+    control(second, "Apps", "ic_apps", 0x3DFFFFFF, () -> global(GLOBAL_ACTION_RECENTS));
     control(
         second,
         "Settings",
         "ic_settings",
-        0xFF6A7280,
+        0x3DFFFFFF,
         () -> {
           dismissTray();
           startActivity(
