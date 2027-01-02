@@ -10,8 +10,13 @@ A = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(ROOT / "AndroidManifest.xml").getroot()
 assert manifest.attrib["package"] == "io.github.guitarbedlam.bikehub"
 assert {p.attrib[A + "name"] for p in manifest.findall("uses-permission")} == {
-    "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES"
-}, "Only release-update network and user-confirmed installation permissions are allowed"
+    "android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES",
+    # The power meter. Android 9 requires location access to scan for Bluetooth devices.
+    "android.permission.BLUETOOTH", "android.permission.BLUETOOTH_ADMIN",
+    "android.permission.ACCESS_COARSE_LOCATION",
+}, "Only update, user-confirmed installation and power meter permissions are allowed"
+for path in (ROOT / "src").rglob("*.java"):
+    assert not re.search(r"\b(?:getLastKnownLocation|requestLocationUpdates|requestSingleUpdate)\b", path.read_text()), path
 receiver = manifest.find("application/receiver")
 assert receiver is not None and receiver.attrib[A + "exported"] == "false"
 service = manifest.find("application/service")

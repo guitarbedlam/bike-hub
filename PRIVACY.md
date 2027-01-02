@@ -6,6 +6,8 @@ Bike Hub processes information locally on the device:
 - The favorite app order, the ride bar's position and the ride stopwatch, stored in
   private preferences.
 - Current media volume, to display and adjust the volume slider.
+- If you pair a power meter: its Bluetooth address and name, stored in private
+  preferences, and its live watts and cadence, which are shown and not saved.
 
 It has no accounts, ads, analytics or crash-reporting service. It does not send
 favorites, installed-app details or accessibility information to the project
@@ -15,8 +17,9 @@ maintainer. The Android backup mechanism is disabled for this app.
 
 The home screen loads the start page from GitHub Pages
 (`https://guitarbedlam.github.io/bike-hub/`), which discloses ordinary connection
-information to GitHub. The page receives only the stopwatch time and whether an update
-is ready. It never receives the installed-app list; when it asks to open an app that
+information to GitHub. The page receives only the stopwatch time, whether an update
+is ready, and live watts and cadence with the connection's status. It displays these on
+the tablet and does not send them anywhere. It is not told the meter's name or address. It never receives the installed-app list; when it asks to open an app that
 isn't installed, it is told only that this one app couldn't be opened.
 
 ## Updates
@@ -35,6 +38,13 @@ certificate before opening Android's installer. Installation always requires you
 confirmation. Android may also ask you to allow Bike Hub to install unknown apps.
 This permission is used only for the update you select; Bike Hub cannot silently
 install updates.
+
+## Bluetooth and location access
+
+Bike Hub uses Bluetooth only to find and read a cycling power meter. Android 9 requires
+location access, and Location turned on, before any app can look for Bluetooth devices, so
+pairing a meter asks for it. Bike Hub never requests, reads or stores your location. If you
+don't pair a meter, you never need to allow it.
 
 ## Accessibility access
 

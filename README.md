@@ -24,6 +24,9 @@ classes or subscriptions.
   the nearer side. Tap Home to return, hold it for Back, recent apps, Settings and volume.
 - **One stopwatch.** `RideClock.java` owns the time. The overlay, the start page and the
   fallback screen all show and control the same stopwatch, and it survives restarts.
+- **Power meter.** `PowerMeter.java` reads one paired Bluetooth power meter (the standard
+  Cycling Power service). Live watts and cadence show on the start page and the ride bar.
+  Pair it with "Connect pedals" on the start page, or in Settings.
 - **Page ↔ app bridge.** The app gives the start page a private `MessagePort`, offered
   only to the start page's own origin. The page uses it to open installed apps, open
   links in the browser, run the stopwatch and reach native screens.

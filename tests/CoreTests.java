@@ -11,6 +11,16 @@ public final class CoreTests {
       throw new AssertionError("Expected " + expected + ", got " + actual);
   }
 
+  static byte[] packet(int flags, int watts, int turns, int time) {
+    byte[] d = new byte[8];
+    int[] fields = {flags, watts, turns, time};
+    for (int i = 0; i < 4; i++) {
+      d[i * 2] = (byte) fields[i];
+      d[i * 2 + 1] = (byte) (fields[i] >> 8);
+    }
+    return d;
+  }
+
   public static void main(String[] args) {
     // A clean installation should not expose the author's own app selection.
     same(Collections.emptyList(), FavoriteOrder.read(null, null));
@@ -112,6 +122,58 @@ public final class CoreTests {
     same("59:59", Stopwatch.format(3599999));
     same("1:00:00", Stopwatch.format(3600000));
     same("00:00", Stopwatch.format(-5));
+    // Power meter packets: flags, signed watts, then crank turns and time in 1/1024 s.
+    CyclingPower p = new CyclingPower();
+    same("--", CyclingPower.show(p.watts));
+    same(true, p.update(packet(0x20, 182, 10, 1000), 0));
+    same(182, p.watts);
+    same(CyclingPower.UNKNOWN, p.cadence); // One crank turn alone has no speed.
+    same(true, p.update(packet(0x20, 200, 11, 1683), 667));
+    same(90, p.cadence);
+    same(true, p.update(packet(0x20, 200, 11, 1683), 1300)); // No new turn yet: hold.
+    same(90, p.cadence);
+    same(false, p.expire(2000));
+    same(true, p.expire(3700));
+    same(0, p.cadence);
+    same(true, p.expire(4400));
+    same(0, p.watts);
+    p.update(packet(0x20, 150, 12, 1700), 90000); // Counter wrapped while stopped.
+    same(0, p.cadence);
+    p.update(packet(0x20, 150, 13, 2468), 90750);
+    same(80, p.cadence);
+    // Both counters wrap past 65535.
+    p = new CyclingPower();
+    p.update(packet(0x20, 100, 65535, 65024), 0);
+    p.update(packet(0x20, 100, 1, 512), 1000);
+    same(120, p.cadence);
+    // A glitch is ignored, a negative reading shows as zero, a cut-short packet changes nothing.
+    p.update(packet(0x20, 100, 60, 1024), 1500);
+    same(120, p.cadence);
+    p.update(packet(0x20, -4, 60, 1024), 1600);
+    same(0, p.watts);
+    same(false, p.update(new byte[] {0x20, 0, 50, 0, 1}, 1700));
+    same(false, p.update(null, 1700));
+    same(0, p.watts);
+    // Balance, torque and wheel fields come before the crank fields.
+    p = new CyclingPower();
+    byte[] full = new byte[17];
+    full[0] = 0x35;
+    full[2] = 99;
+    same(true, p.update(full, 0));
+    full[13] = 1;
+    full[16] = 4; // One turn in 1024 ticks.
+    same(true, p.update(full, 1000));
+    same(60, p.cadence);
+    same(99, p.watts);
+    p = new CyclingPower();
+    p.update(packet(0x20, 0, 10, 1000), 0);
+    p.update(packet(0x20, 0, 10, 1000), 4000); // Connected but not pedaling.
+    same(0, p.cadence);
+    // A meter that sends no crank data has power but no cadence.
+    p = new CyclingPower();
+    same(true, p.update(new byte[] {0, 0, 44, 1}, 0));
+    same(300, p.watts);
+    same("--", CyclingPower.show(p.cadence));
     System.out.println("Passed " + checks + " core regression checks.");
   }
 }
