@@ -17,6 +17,7 @@ import org.json.JSONObject;
 
 public class Home extends Activity {
   static boolean visible;
+  static final int METER_PERMISSION = 1;
   boolean all = false, launching = false;
   LinearLayout root;
   TextView hint;
@@ -33,6 +34,7 @@ public class Home extends Activity {
         updateNativeRide();
         sendRide();
       };
+  final PowerMeter.Listener meterListener = this::sendMeter;
   final Runnable rideTick =
       new Runnable() {
         public void run() {
@@ -82,6 +84,9 @@ public class Home extends Activity {
     registerReceiver(serviceState, new IntentFilter("io.github.guitarbedlam.bikehub.NAVIGATION_STATE"));
     registered = true;
     RideClock.get(this).add(rideListener);
+    PowerMeter.get(this).add(meterListener);
+    PowerMeter.get(this).start();
+    sendMeter();
     main.post(rideTick);
     render();
     Updates.get(this).check(this, false);
@@ -92,6 +97,7 @@ public class Home extends Activity {
     visible = false;
     Navigation.home(false);
     RideClock.get(this).remove(rideListener);
+    PowerMeter.get(this).remove(meterListener);
     main.removeCallbacks(rideTick);
     if (registered) {
       unregisterReceiver(serviceState);
@@ -612,6 +618,7 @@ public class Home extends Activity {
         null,
         Arrays.asList(
             "Updates",
+            "Power meter",
             "Edit favorites",
             "Home tab: reset position",
             "Home tab access",
@@ -619,6 +626,7 @@ public class Home extends Activity {
             "Android settings"),
         Arrays.asList(
             () -> Updates.get(this).show(this),
+            () -> MeterDialog.show(this),
             () -> editMenu(),
             () -> {
               getSharedPreferences("home", 0)
@@ -748,6 +756,7 @@ public class Home extends Activity {
         Uri.parse(StartPage.ORIGIN));
     sendRide();
     sendUpdate();
+    sendMeter();
   }
 
   void handle(String data) {
@@ -757,6 +766,7 @@ public class Home extends Activity {
         case "hello":
           sendRide();
           sendUpdate();
+          sendMeter();
           break;
         case "stopwatch":
           if ("toggle".equals(m.optString("action"))) RideClock.get(this).toggle();
@@ -790,6 +800,9 @@ public class Home extends Activity {
         break;
       case "updates":
         Updates.get(this).show(this);
+        break;
+      case "meter":
+        MeterDialog.show(this);
         break;
       case "controls":
         if (Navigation.live != null) Navigation.live.showTray();
@@ -877,6 +890,30 @@ public class Home extends Activity {
       send(json("stopwatch").put("running", s.running).put("elapsedMs", s.elapsed(RideClock.now())));
     } catch (Exception ignored) {
     }
+  }
+
+  void sendMeter() {
+    PowerMeter m = PowerMeter.get(this);
+    try {
+      send(
+          json("meter")
+              .put("state", m.state())
+              .put("problem", m.problem() == null ? JSONObject.NULL : m.problem())
+              .put("watts", m.watts() < 0 ? JSONObject.NULL : m.watts())
+              .put("cadence", m.cadence() < 0 ? JSONObject.NULL : m.cadence()));
+    } catch (Exception ignored) {
+    }
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int request, String[] names, int[] results) {
+    super.onRequestPermissionsResult(request, names, results);
+    if (request != METER_PERMISSION || results.length == 0) return;
+    if (results[0] == PackageManager.PERMISSION_GRANTED) MeterDialog.show(this);
+    else if (!shouldShowRequestPermissionRationale(names[0]))
+      Toast.makeText(
+              this, "Allow Location for Bike Hub in Android settings", Toast.LENGTH_LONG)
+          .show();
   }
 
   void sendUpdate() {

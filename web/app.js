@@ -113,6 +113,22 @@
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', toggleRide));
   document.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', resetRide));
 
+  /* ---- Power meter: only the app can read it, so nothing shows until the app reports one ---- */
+  const drawMeter = m => {
+    const all = (name, fn) => document.querySelectorAll(`[data-${name}]`).forEach(fn);
+    const text = (name, v) => all(name, el => { if (el.textContent !== v) el.textContent = v; });
+    const hide = (name, v) => all(name, el => { if (el.hidden !== v) el.hidden = v; });
+    const paired = m.state === 'connected' || m.state === 'searching';
+    const number = v => (typeof v === 'number' ? String(v) : '--');
+    text('watts', number(m.watts));
+    text('cadence', number(m.cadence));
+    text('meter-status', m.state === 'connected' ? 'Connected' : m.problem || 'Pedal to connect');
+    hide('meter-stats', !paired);
+    hide('meter-connect', paired);
+  };
+  document.querySelectorAll('[data-meter-connect]').forEach(b =>
+    b.addEventListener('click', () => send({ type: 'native', action: 'meter' })));
+
   /* ---- Messages from the app ---- */
   let names = {};
   function receive(m) {
@@ -124,6 +140,8 @@
       btn.hidden = !m.version;
       if (m.version) btn.textContent = `Update ${m.version} ready`;
       alignGlass();
+    } else if (m.type === 'meter') {
+      drawMeter(m);
     } else if (m.type === 'openFailed') {
       toast(`${names[m.package] || 'That app'} isn't installed on this bike yet`);
       forget(names[m.package]);

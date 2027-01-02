@@ -111,6 +111,12 @@ versions. Release publication includes separate downloaded-asset verification.
   switching back and after a reboot.
 - Controls: the panel opens next to the ride bar with the bar still visible, at the top, middle
   and bottom of the screen and on both sides. White text stays readable over a bright scene.
+- Power meter: "Connect pedals" on the start page (or Settings, Power meter) asks for location
+  access, lists the meter once the pedals turn, and pairs. Watts and cadence then show on
+  the start page and ride bar, fall to 0 within a few seconds of stopping, and match another
+  app or head unit. Check it reconnects after the meter sleeps, after a reboot, and with
+  Bluetooth switched off and on; that video stays smooth while it searches and while it is
+  connected; and whether SoulCycle's own app running blocks the connection.
 - Updates: an "Update ready" button appears on the start page when a newer release is
   downloaded and opens the installer flow.
 - Streaming sites: for each `web` tile, sign in once, play a video full screen and check the

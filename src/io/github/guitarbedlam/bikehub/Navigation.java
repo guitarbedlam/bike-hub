@@ -59,6 +59,7 @@ public class Navigation extends AccessibilityService {
     live = this;
     wm = (WindowManager) getSystemService(WINDOW_SERVICE);
     homeVisible = Home.visible;
+    PowerMeter.get(this).start();
     if (!homeVisible) showTab();
     sendBroadcast(new Intent("io.github.guitarbedlam.bikehub.NAVIGATION_STATE").setPackage(getPackageName()));
   }
@@ -223,6 +224,7 @@ public class Navigation extends AccessibilityService {
     elapsed.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
     elapsed.setMinWidth(elapsed.getMeasuredWidth());
     bar.addView(elapsed);
+    if (PowerMeter.get(this).paired()) bar.addView(new MeterView(this));
     toggle = pillButton("Pause", () -> RideClock.get(this).toggle());
     toggle.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
     toggle.setMinWidth(toggle.getMeasuredWidth());
