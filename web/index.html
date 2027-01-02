@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="color-scheme:light;background:#a5d8f5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -10,34 +10,43 @@
 <body>
 <main id="home" class="home">
   <header class="top">
-    <div class="clock" id="clock">--:--</div>
-    <div class="ride" aria-label="Ride stopwatch">
-      <span class="tval" data-t>00:00</span>
-      <button class="tb" data-go type="button">Start</button>
-      <button class="tb" data-reset type="button">Reset</button>
-    </div>
+    <div class="pill glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="16" r="3.7"/><circle cx="18.5" cy="16" r="3.7"/><path d="M5.500 16l4-7h6l3 7M9.500 9l3 7h-7M12.500 16l3-7-.8-3h2.600M8 6.500h3"/></svg>Bike Hub</div>
     <div class="status">
-      <button class="tb update" id="update" type="button" hidden>Update ready</button>
-      <span id="net">Wi-Fi <b>connected</b></span>
+      <button class="pill glass update" id="update" type="button" hidden>Update ready</button>
+      <div class="pill glass" id="net"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.500 9.500a14 14 0 0 1 19 0M6 13.300a9 9 0 0 1 12 0M9.300 17a4 4 0 0 1 5.400 0"/><path d="M12 20.200v.1"/></svg><span>Connected</span></div>
     </div>
   </header>
+  <section class="clock-card glass" aria-label="Clock">
+    <div class="clock" data-clock>--:--</div>
+    <div class="date" id="date"></div>
+  </section>
+  <section class="ride-card glass" aria-label="Ride stopwatch">
+    <div class="label">Ride time</div>
+    <div class="tval" data-t>00:00</div>
+    <div class="keys">
+      <button class="key" data-go type="button">Start</button>
+      <button class="key" data-reset type="button">Reset</button>
+    </div>
+  </section>
   <section class="grid" id="grid" aria-label="Services"></section>
-  <nav class="strip" id="strip" aria-label="More"></nav>
+  <nav class="dock glass" id="strip" aria-label="Dock"></nav>
 </main>
 
 <section id="viewer" class="viewer" hidden>
   <header class="ridebar">
-    <button class="tb" id="close" type="button">Home</button>
-    <div class="clock small" data-clock>--:--</div>
-    <div class="sp"></div>
-    <span class="tval" data-t>00:00</span>
-    <button class="tb" data-go type="button">Start</button>
-    <button class="tb" data-reset type="button">Reset</button>
+    <button class="key back" id="close" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>Home</button>
+    <div class="clock" data-clock>--:--</div>
+    <div class="right">
+      <span class="tval" data-t>00:00</span>
+      <button class="key" data-go type="button">Start</button>
+      <button class="key" data-reset type="button">Reset</button>
+    </div>
   </header>
   <iframe id="frame" title="Video" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="icons.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

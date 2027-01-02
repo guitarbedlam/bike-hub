@@ -26,7 +26,7 @@ free of private data and do not clear data or uninstall an existing app to bypas
   inside another app, including immersive full screen, and hidden on Bike Hub.
 - Tap Home; drag it to both edges; verify clamping and position after reboot.
 - Hold Home; test Back, Recent Apps, Home, Settings and media volume.
-- Dismiss the tray by Close, outside tap, navigation action and inactivity. Dragging
+- Dismiss the tray by outside tap, navigation action and inactivity. Dragging
   the volume slider must not trigger inactivity dismissal during the drag.
 - Open Controls on the home screen and close it without leaving an overlay behind.
 - Disable the service, then reopen the launcher. The setup path remains available.
@@ -103,11 +103,13 @@ versions. Release publication includes separate downloaded-asset verification.
 
 - Boot: the bike starts on the start page, full screen, with no browser bar.
 - Offline: with Wi-Fi off and no cached page, the native favorites appear with
-  "Retry start page"; with Wi-Fi back, Retry loads the page.
+  "Try again"; with Wi-Fi back, it loads the page.
 - Tiles: each `app` tile opens its app, or shows "isn't installed"; `web` tiles open the
   browser with the ride bar on top; Back on the start page closes an embedded video.
 - Ride bar: visible over Netflix and YouTube TV in full screen; drag, snap, tap Home, hold
   for controls; Start, Pause and Reset work, and the time matches the start page after
   switching back and after a reboot.
+- Controls: the panel opens next to the ride bar with the bar still visible, at the top, middle
+  and bottom of the screen and on both sides. White text stays readable over a bright scene.
 - Updates: an "Update ready" button appears on the start page when a newer release is
   downloaded and opens the installer flow.

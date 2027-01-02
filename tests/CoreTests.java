@@ -36,6 +36,13 @@ public final class CoreTests {
     same(28, NavGeometry.restoreY(.5f, 40, 52, 28, 16));
     same(0, NavGeometry.clamp(-10, 0, 1812));
     same(1812, NavGeometry.clamp(99999, 0, 1812));
+    // The controls panel goes below the ride bar, above it, or beside it, but never over it.
+    same(92, NavGeometry.besideY(720, 16, 64, 300, 12, 16));
+    same(288, NavGeometry.besideY(720, 600, 64, 300, 12, 16));
+    same(224, NavGeometry.besideY(540, 238, 64, 300, 12, 16));
+    same(false, NavGeometry.overlaps(92, 300, 16, 64));
+    same(false, NavGeometry.overlaps(288, 300, 600, 64));
+    same(true, NavGeometry.overlaps(224, 300, 238, 64));
     // Trust boundary: exact release identity, transport hosts, signer set, newer version.
     String hash = String.join("", Collections.nCopies(64, "a"));
     String url =

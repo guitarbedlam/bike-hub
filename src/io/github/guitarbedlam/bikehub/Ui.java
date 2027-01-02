@@ -8,21 +8,120 @@ import android.view.*;
 import android.widget.*;
 
 final class Ui {
-  static final int WHITE = 0xFFF5F6FB,
-      MUTED = 0xFFAAB3C7,
-      SURFACE = 0xFF202737,
-      ACCENT = 0xFFDCE7FF,
-      RIDE = 0xFFFF4F00;
+  static final int WHITE = 0xFFFFFFFF,
+      INK = 0xFF111820,
+      INK_MUTED = 0xFF2C3846,
+      BLUE = 0xFF0A6FE0,
+      GO = 0xFF34D860,
+      PAUSE = 0xFFFF9F0A,
+      // Glass over the light wallpaper, glass over video, and a key on top of either.
+      LIGHT_GLASS = 0x8CFFFFFF,
+      DARK_GLASS = 0xA3101420,
+      DARK_KEY = 0x2EFFFFFF;
 
   static int dp(Context c, float n) {
     return Math.round(n * c.getResources().getDisplayMetrics().density);
   }
 
-  static GradientDrawable shape(int color, int radius, Context c) {
-    GradientDrawable d = new GradientDrawable();
-    d.setColor(color);
-    d.setCornerRadius(dp(c, radius));
-    return d;
+  /**
+   * A pane of glass: a see-through fill, light falling from above and a bright rim. It is drawn
+   * plainly rather than blurred, because Android 9 can't blur what is behind a window.
+   */
+  static class Glass extends Drawable {
+    final int fill, rim;
+    final float radius, line;
+    final RectF box = new RectF();
+    final Paint body = new Paint(3), sheen = new Paint(3), edge = new Paint(3);
+
+    Glass(Context c, int fill, float radius, int rim) {
+      this.fill = fill;
+      this.rim = rim;
+      this.radius = radius;
+      line = Math.max(2, dp(c, 1.25f));
+      body.setColor(fill);
+      edge.setStyle(Paint.Style.STROKE);
+      edge.setStrokeWidth(line);
+    }
+
+    @Override
+    protected void onBoundsChange(Rect b) {
+      box.set(b);
+      box.inset(line / 2, line / 2);
+      sheen.setShader(
+          new LinearGradient(
+              0,
+              b.top,
+              0,
+              b.bottom,
+              new int[] {0x38FFFFFF, 0x05FFFFFF, 0x18FFFFFF},
+              new float[] {0, .5f, 1},
+              Shader.TileMode.CLAMP));
+      edge.setShader(
+          rim != 0
+              ? null
+              : new LinearGradient(
+                  b.left,
+                  b.top,
+                  b.right,
+                  b.bottom,
+                  new int[] {0xF2FFFFFF, 0x4DFFFFFF, 0x4DFFFFFF, 0xB3FFFFFF},
+                  new float[] {0, .35f, .65f, 1},
+                  Shader.TileMode.CLAMP));
+      if (rim != 0) edge.setColor(rim);
+    }
+
+    @Override
+    public void draw(Canvas c) {
+      float r = Math.min(radius, box.height() / 2);
+      c.drawRoundRect(box, r, r, body);
+      c.drawRoundRect(box, r, r, sheen);
+      c.drawRoundRect(box, r, r, edge);
+    }
+
+    @Override
+    public void getOutline(Outline o) {
+      o.setRoundRect(getBounds(), Math.min(radius, getBounds().height() / 2f));
+      o.setAlpha(0); // A shadow would show through the glass.
+    }
+
+    @Override
+    public void setAlpha(int a) {}
+
+    @Override
+    public void setColorFilter(ColorFilter f) {}
+
+    @Override
+    public int getOpacity() {
+      return PixelFormat.TRANSLUCENT;
+    }
+  }
+
+  static Drawable glass(Context c, int fill, float radius) {
+    return new Glass(c, fill, radius, 0);
+  }
+
+  /** A pressable capsule of glass. */
+  static void key(View v, int fill) {
+    Context c = v.getContext();
+    StateListDrawable states = new StateListDrawable();
+    states.addState(
+        new int[] {android.R.attr.state_focused}, new Glass(c, fill, dp(c, 200), 0xFF0A5FD0));
+    states.addState(new int[] {}, glass(c, fill, dp(c, 200)));
+    v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), states, null));
+  }
+
+  static void startPause(TextView v, boolean running) {
+    String label = running ? "Pause" : "Start";
+    if (label.contentEquals(v.getText()) && v.getTag() != null) return;
+    v.setText(label);
+    v.setTag(label);
+    v.setTextColor(0xFF10151C);
+    key(v, running ? PAUSE : GO);
+  }
+
+  static Drawable icon(Context c, String name) {
+    return c.getDrawable(c.getResources().getIdentifier(name, "drawable", c.getPackageName()))
+        .mutate();
   }
 
   static TextView text(Context c, String s, int size, int color) {
@@ -56,17 +155,12 @@ final class Ui {
   }
 
   static TextView button(Context c, String label, Runnable action) {
-    TextView v = text(c, label, 17, WHITE);
+    TextView v = text(c, label, 17, INK);
+    v.setTypeface(Typeface.create("sans-serif-medium", 0));
     v.setGravity(Gravity.CENTER);
     v.setPadding(dp(c, 22), 0, dp(c, 22), 0);
     v.setMinHeight(dp(c, 54));
-    GradientDrawable normal = shape(SURFACE, 27, c);
-    StateListDrawable states = new StateListDrawable();
-    GradientDrawable focused = shape(0xFF3C4C68, 27, c);
-    focused.setStroke(dp(c, 2), 0xFFB8CAEE);
-    states.addState(new int[] {android.R.attr.state_focused}, focused);
-    states.addState(new int[] {}, normal);
-    v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x448DAAFF), states, null));
+    key(v, LIGHT_GLASS);
     feedback(v);
     v.setOnClickListener(w -> action.run());
     return v;
@@ -78,42 +172,52 @@ final class Ui {
     return l;
   }
 
-  static class Backdrop extends View {
-    int color = 0xFF384D82;
-    Paint p = new Paint(3);
-
+  /** The start page's wallpaper, filling the screen. */
+  static class Backdrop extends ImageView {
     Backdrop(Context c) {
       super(c);
+      setImageDrawable(icon(c, "wallpaper"));
+      setScaleType(ScaleType.CENTER_CROP);
       setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+  }
+
+  /** A thick Control Center style slider. SeekBar still handles touch, keys and accessibility. */
+  static class Slider extends SeekBar {
+    final Paint p = new Paint(3);
+    final Path clip = new Path();
+    final Drawable speaker;
+
+    Slider(Context c) {
+      super(c);
+      setThumb(null);
+      setPadding(0, 0, 0, 0);
+      setBackground(null);
+      speaker = icon(c, "ic_volume");
+      speaker.setTint(0xFF3A3F49);
     }
 
     @Override
     protected void onDraw(Canvas c) {
-      float w = getWidth(), h = getHeight();
-      c.drawColor(0xFF0B101B);
-      p.setColor(Color.WHITE);
-      p.setShader(
-          new RadialGradient(
-              w * .76f,
-              h * .18f,
-              w * .75f,
-              new int[] {(color & 0xFFFFFF) | 0x90000000, 0x00000000},
-              null,
-              Shader.TileMode.CLAMP));
-      c.drawRect(0, 0, w, h, p);
-      p.setShader(null);
-      p.setStyle(Paint.Style.STROKE);
-      p.setStrokeWidth(dp(getContext(), 1));
-      p.setColor(0x08FFFFFF);
-      for (int i = 0; i < 3; i++)
-        c.drawCircle(w * .88f, h * .22f, dp(getContext(), 170 + i * 100), p);
-      p.setStyle(Paint.Style.FILL);
+      float w = getWidth(), h = getHeight(), r = h / 2;
+      clip.reset();
+      clip.addRoundRect(new RectF(0, 0, w, h), r, r, Path.Direction.CW);
+      c.save();
+      c.clipPath(clip);
+      c.drawColor(0x2EFFFFFF);
+      p.setColor(0xFFF5F5F7);
+      // The fill never gets narrower than its round end, which holds the speaker.
+      float end = h + (w - h) * getProgress() / Math.max(1, getMax());
+      c.drawRoundRect(new RectF(0, 0, end, h), r, r, p);
+      c.restore();
+      int size = Math.round(h * .5f), pad = Math.round(h * .25f);
+      speaker.setBounds(pad, pad, pad + size, pad + size);
+      speaker.draw(c);
     }
   }
 
   static class Card extends View {
     final AppCatalog.App app;
-    Paint p = new Paint(3);
     Drawable icon;
 
     Card(Context c, AppCatalog.App a) {
@@ -123,7 +227,6 @@ final class Ui {
       setContentDescription(a.name);
       setFocusable(true);
       setClickable(true);
-      setElevation(dp(c, 8));
       setFocusable(false);
       setOnTouchListener(
           (v, e) -> {
@@ -138,41 +241,14 @@ final class Ui {
 
     @Override
     protected void onDraw(Canvas c) {
-      float w = getWidth(), h = getHeight(), r = dp(getContext(), 23);
-      RectF bounds = new RectF(3, 3, w - 3, h - 3);
-      Path clip = new Path();
-      clip.addRoundRect(bounds, r, r, Path.Direction.CW);
-      c.save();
-      c.clipPath(clip);
-      p.setColor(Color.WHITE);
-      p.setShader(
-          new LinearGradient(
-              0, 0, w, h, new int[] {app.color, 0xFF111725}, null, Shader.TileMode.CLAMP));
-      c.drawRect(bounds, p);
-      p.setShader(
-          new RadialGradient(
-              w * .6f,
-              h * .25f,
-              w * .65f,
-              new int[] {0x25FFFFFF, 0x00FFFFFF},
-              null,
-              Shader.TileMode.CLAMP));
-      c.drawRect(bounds, p);
-      p.setShader(null);
-      p.setColor(0x0DFFFFFF);
-      c.drawCircle(w * 1.05f, h * 1.1f, w * .65f, p);
-      p.setColor(0x08FFFFFF);
-      c.drawCircle(w * .95f, h * 1.2f, w * .86f, p);
-      int size = (int) Math.min(h * .48f, w * .40f);
-      int left = (int) (w - size) / 2, top = (int) (h - size) / 2;
+      int w = getWidth(), h = getHeight();
+      Drawable pane = glass(getContext(), isPressed() ? 0xCCFFFFFF : LIGHT_GLASS, h * .27f);
+      pane.setBounds(0, 0, w, h);
+      pane.draw(c);
+      int size = (int) Math.min(h * .6f, w * .6f);
+      int left = (w - size) / 2, top = (h - size) / 2;
       icon.setBounds(left, top, left + size, top + size);
       icon.draw(c);
-      c.restore();
-      p.setStyle(Paint.Style.STROKE);
-      p.setStrokeWidth(dp(getContext(), isPressed() ? 3 : 1));
-      p.setColor(isPressed() ? 0xFFE8EEFF : 0x24FFFFFF);
-      c.drawRoundRect(bounds, r, r, p);
-      p.setStyle(Paint.Style.FILL);
     }
   }
 }

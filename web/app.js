@@ -25,11 +25,19 @@
   });
 
   /* ---- Clock ---- */
-  const clockText = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const tickClock = () => {
-    const t = clockText();
-    $('clock').textContent = t;
-    document.querySelectorAll('[data-clock]').forEach(el => { el.textContent = t; });
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' }).formatToParts(now);
+    const half = parts.find(x => x.type === 'dayPeriod');
+    const time = parts.filter(x => x !== half).map(x => x.value).join('').trim();
+    document.querySelectorAll('[data-clock]').forEach(el => {
+      el.textContent = time;
+      if (!half) return;
+      const small = document.createElement('small');
+      small.textContent = half.value;
+      el.append(small);
+    });
+    $('date').textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   };
 
   /* ---- Stopwatch: owned by the app when connected, local otherwise ---- */
@@ -45,7 +53,10 @@
   const drawRide = () => {
     const v = fmt(elapsedNow());
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = v; });
-    document.querySelectorAll('[data-go]').forEach(el => { el.textContent = ride.running ? 'Pause' : 'Start'; });
+    document.querySelectorAll('[data-go]').forEach(el => {
+      el.textContent = ride.running ? 'Pause' : 'Start';
+      el.classList.toggle('running', ride.running);
+    });
   };
   const saveLocal = () => { try { localStorage.setItem(LOCAL, JSON.stringify(ride)); } catch (_) {} };
   const toggleRide = () => {
@@ -121,25 +132,53 @@
     }
   };
 
-  const tileEl = (t, big) => {
+  const SVG = 'http://www.w3.org/2000/svg';
+  const iconEl = t => {
+    const art = (window.BIKE_ICONS || {})[t.name] || {};
+    const box = document.createElement('span');
+    box.className = 'icon';
+    box.style.background = art.bg || (COLOR.test(t.color || '') ? t.color : '#727884');
+    if (art.ink) box.style.color = art.ink;
+    if (!art.fill && !art.line) {
+      const text = document.createElement('span');
+      text.textContent = art.text || t.name.slice(0, 1);
+      text.style.fontSize = `calc(var(--i) * ${(art.size || 110) / 208})`;
+      if (!art.bg) text.style.color = '#111820'; // tiles.json colors are light
+      box.append(text);
+      return box;
+    }
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const path = (d, fill, stroke) => {
+      if (!d) return;
+      const el = document.createElementNS(SVG, 'path');
+      el.setAttribute('d', d);
+      el.setAttribute('fill', fill);
+      if (stroke) {
+        el.setAttribute('stroke', stroke);
+        el.setAttribute('stroke-width', '2');
+        el.setAttribute('stroke-linecap', 'round');
+        el.setAttribute('stroke-linejoin', 'round');
+      }
+      svg.append(el);
+    };
+    path(art.fill, 'currentColor');
+    path(art.fill2, '#fff');
+    path(art.line, 'none', 'currentColor');
+    box.append(svg);
+    return box;
+  };
+
+  const tileEl = t => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'tile';
-    const mono = document.createElement('span');
-    mono.className = 'mono';
-    mono.style.background = COLOR.test(t.color || '') ? t.color : '#9a9da3';
-    mono.textContent = t.name.slice(0, 1);
+    const icon = iconEl(t);
+    icon.setAttribute('aria-hidden', 'true');
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = t.name;
-    b.append(mono);
-    if (big && (t.kind === 'app' || t.kind === 'web' || t.kind === 'embed')) {
-      const kind = document.createElement('span');
-      kind.className = 'kind' + (t.kind === 'app' ? ' app' : '');
-      kind.textContent = t.kind === 'app' ? 'app' : 'web';
-      b.append(kind);
-    }
-    b.append(name);
+    b.append(icon, name);
     b.addEventListener('click', () => activate(t));
     return b;
   };
@@ -149,8 +188,10 @@
     const extras = (cfg.extras || []).filter(valid).slice(0, 4);
     names = {};
     tiles.forEach(t => { if (t.package) names[t.package] = t.name; });
-    $('grid').replaceChildren(...tiles.map(t => tileEl(t, true)));
-    $('strip').replaceChildren(...extras.map(t => tileEl(t, false)));
+    $('grid').textContent = '';
+    $('grid').append(...tiles.map(tileEl));
+    $('strip').textContent = '';
+    $('strip').append(...extras.map(tileEl));
     $('grid').style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(tiles.length / 4))}, minmax(0, 1fr))`;
   };
 
@@ -162,8 +203,8 @@
   /* ---- Connection status ---- */
   const net = () => {
     const on = navigator.onLine;
-    $('net').parentElement.classList.toggle('off', !on);
-    $('net').innerHTML = on ? 'Wi-Fi <b>connected</b>' : 'Wi-Fi <b>offline</b>';
+    $('net').classList.toggle('off', !on);
+    $('net').querySelector('span').textContent = on ? 'Connected' : 'Offline';
   };
   window.addEventListener('online', net);
   window.addEventListener('offline', net);
