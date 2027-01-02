@@ -684,7 +684,7 @@ public class Home extends Activity {
           public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             String url = r.getUrl().toString();
             if (StartPage.inside(url)) return false;
-            if (r.isForMainFrame()) browse(url);
+            if (r.isForMainFrame()) browse(url, false);
             return true;
           }
 
@@ -776,7 +776,7 @@ public class Home extends Activity {
           openPackage(m.optString("package"));
           break;
         case "browse":
-          browse(m.optString("url"));
+          browse(m.optString("url"), m.optBoolean("tabs"));
           break;
         case "native":
           nativeAction(m.optString("action"));
@@ -825,12 +825,45 @@ public class Home extends Activity {
     open(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
   }
 
-  void browse(String url) {
+  /**
+   * Opens a site in the real browser, so sign-ins and protected video work as they do there. Sites
+   * open as a Custom Tab (no tab strip or address box) unless full browser tabs are requested.
+   */
+  void browse(String url, boolean tabs) {
     if (!StartPage.browsable(url)) return;
-    open(
+    Intent i =
         new Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addCategory(Intent.CATEGORY_BROWSABLE)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    // Name the browser, so an installed streaming app can't claim its own site's link.
+    String browser = browserPackage();
+    if (browser != null) i.setPackage(browser);
+    if (!tabs) {
+      // The Custom Tabs low-level API: a session extra, which may be null, selects the mode.
+      // Browsers without Custom Tabs ignore these extras and open a normal tab.
+      Bundle extras = new Bundle();
+      extras.putBinder("android.support.customtabs.extra.SESSION", null);
+      extras.putInt("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFF141517);
+      i.putExtras(extras);
+    }
+    open(i);
+  }
+
+  /** The default browser, else Chrome, else null to let Android ask. */
+  String browserPackage() {
+    PackageManager pm = getPackageManager();
+    Intent probe =
+        new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/"))
+            .addCategory(Intent.CATEGORY_BROWSABLE);
+    ResolveInfo r = pm.resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY);
+    // With no default set, Android answers with its own chooser, which can't open the link itself.
+    if (r != null
+        && r.activityInfo != null
+        && !"android".equals(r.activityInfo.packageName)) return r.activityInfo.packageName;
+    probe.setPackage("com.android.chrome");
+    return pm.resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY) == null
+        ? null
+        : "com.android.chrome";
   }
 
   JSONObject json(String type) {

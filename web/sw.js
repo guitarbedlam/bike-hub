@@ -19,8 +19,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/version.txt')) return; // Only meaningful live, never from cache.
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' }) // Revalidate, or GitHub's 10-minute cache hides a deploy.
       .then(res => {
         if (res.ok) {
           const copy = res.clone();

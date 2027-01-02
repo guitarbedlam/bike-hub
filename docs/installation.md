@@ -50,7 +50,13 @@ This is the path an SH-1 owner reported in
 4. Open Bike Hub → Settings → Default home app → Bike Hub, then reboot to confirm the
    bike starts in Bike Hub.
 
-After this, updates arrive by themselves: the start page updates on its next load, and
+5. In Chrome, tap ⋮ → Settings → Site settings → **Desktop site** → On. Streaming sites
+   otherwise tend to send Android visitors to their app. Then sign in to each service once.
+
+Netflix and Disney+ do not list Android browsers as supported, so playback of each service
+has to be checked on the bike. Chrome 138 is the last version for Android 9.
+
+After this, updates arrive by themselves: the start page updates when you return to it, and
 new app versions show an "Update ready" button that needs one tap on Install.
 
 ## Before you change the default launcher
