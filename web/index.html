@@ -15,6 +15,7 @@
     <div class="date" id="date"></div>
   </section>
   <div class="status">
+    <button class="pill glass" data-meter-connect type="button" hidden>Connect pedals</button>
     <button class="pill glass" id="update" type="button" hidden>Update ready</button>
     <div class="pill glass" id="net"><i></i><span>Connected</span></div>
   </div>
@@ -27,13 +28,24 @@
         <button class="key" data-reset type="button">Reset</button>
       </div>
     </div>
+    <!-- Live pedal power. Stays hidden until the app reports a paired meter. -->
+    <div class="card glass" data-meter-stats role="group" aria-label="Pedal power" hidden>
+      <div><div class="title">Pedals</div><div class="sub" data-meter-status></div></div>
+      <div class="stats">
+        <div><div class="tval" data-watts>--</div><div class="sub">watts</div></div>
+        <div><div class="tval" data-cadence>--</div><div class="sub">rpm</div></div>
+      </div>
+    </div>
   </section>
   <nav class="dock" aria-label="Dock"><div class="tray glass" id="dock"></div></nav>
 </main>
 
 <section id="viewer" class="viewer" hidden>
   <header class="ridebar">
-    <button class="key back" id="close" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>Home</button>
+    <div class="left">
+      <button class="key back" id="close" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>Home</button>
+      <div class="meter" data-meter-stats hidden><span data-watts>--</span> W<span data-cadence>--</span> rpm</div>
+    </div>
     <div class="clock" data-clock>--:--</div>
     <div class="right">
       <span class="tval" data-t>00:00</span>

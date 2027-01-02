@@ -255,7 +255,7 @@
   let tiles = [];
   function drawCards() {
     document.querySelectorAll('#cards .open').forEach(el => el.remove());
-    const room = Math.max(0, 4 - $('cards').children.length);
+    const room = Math.max(0, 4 - document.querySelectorAll('#cards > :not([hidden])').length);
     const at = t => Number(recent[t.name]) || 0;
     const top = tiles.map((t, i) => ({ t, i })).sort((a, b) => at(b.t) - at(a.t) || a.i - b.i).slice(0, room);
     $('cards').append(...top.map(({ t }) => {
@@ -276,6 +276,11 @@
     }));
     alignGlass();
   }
+
+  // Showing or hiding a card or pill moves the others.
+  const moved = new MutationObserver(drawCards);
+  document.querySelectorAll('#cards, .status').forEach(el =>
+    moved.observe(el, { subtree: true, attributes: true, attributeFilter: ['hidden'] }));
 
   const render = cfg => {
     tiles = (cfg.tiles || []).filter(valid).slice(0, 8);

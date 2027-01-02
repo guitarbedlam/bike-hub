@@ -35,6 +35,9 @@ button:focus-visible{outline:calc(5*var(--p)) solid #fff;outline-offset:calc(4*v
 .tval{line-height:1;font-weight:200;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ride .tval{font-size:calc(124*var(--p));letter-spacing:-.05em;margin-left:calc(-5*var(--p))}
 .ride .tval.long{font-size:calc(92*var(--p))}
+.stats{display:flex;justify-content:space-between}
+.stats>div{min-width:calc(150*var(--p))}
+.stats .tval{font-size:calc(70*var(--p));letter-spacing:-.05em}
 .keys{display:flex}
 .key{height:calc(84*var(--p));border-radius:calc(42*var(--p));padding:0 calc(34*var(--p));font-size:calc(30*var(--p));font-weight:500;text-align:center;background:rgba(255,255,255,.2);box-shadow:var(--rim)}
 .key[data-go]{background:rgba(255,255,255,.94);color:#2a1e18;font-weight:600;min-width:calc(176*var(--p));margin-right:calc(16*var(--p))}
@@ -55,9 +58,12 @@ button:focus-visible{outline:calc(5*var(--p)) solid #fff;outline-offset:calc(4*v
 .ridebar .clock small{font-size:1em;margin-left:.25em}
 .ridebar .right{justify-self:end;display:flex;align-items:center}
 .ridebar .tval{font-size:calc(54*var(--p));font-weight:300;letter-spacing:-.02em;margin-right:calc(28*var(--p))}
+.meter{font-size:calc(32*var(--p));font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:calc(40*var(--p))}
+.meter [data-cadence]{margin-left:calc(24*var(--p))}
 .ridebar .key{height:calc(72*var(--p))}
 .ridebar .key[data-go]{min-width:calc(150*var(--p))}
-.ridebar .back{justify-self:start;padding-left:calc(20*var(--p));display:flex;align-items:center}
+.ridebar .left{display:flex;align-items:center}
+.ridebar .back{padding-left:calc(20*var(--p));display:flex;align-items:center}
 .back svg{width:calc(40*var(--p));height:calc(40*var(--p));margin-right:calc(8*var(--p))}
 .viewer iframe{width:100%;height:100%;border:0;background:#000}
 .toast{position:fixed;left:50%;top:calc(330*var(--p));transform:translateX(-50%);background:#fff;color:#2a1e18;font-size:calc(30*var(--p));font-weight:600;padding:calc(22*var(--p)) calc(38*var(--p));border-radius:calc(44*var(--p));white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
