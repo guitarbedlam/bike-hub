@@ -31,7 +31,8 @@ system setting changes belong in the build.
 
 ## Releases
 
-There is no automatic publishing workflow. A maintainer release needs reviewed source,
+Merging to `main` publishes (see [releases](docs/releases.md)), so merge only what is ready
+for the bike. A release needs reviewed source,
 passing CI, relevant physical-device checks, a stable private distribution signing key,
 versioned APK plus checksum, and clear compatibility/recovery notes. Never publish the
 private key. Local developer builds are not official releases. Do not claim device

@@ -111,3 +111,8 @@ versions. Release publication includes separate downloaded-asset verification.
   switching back and after a reboot.
 - Updates: an "Update ready" button appears on the start page when a newer release is
   downloaded and opens the installer flow.
+- Streaming sites: for each `web` tile, sign in once, play a video full screen and check the
+  ride bar stays on top. Record which services play; switch the others to `app`.
+- Site tiles open without tabs or an address box; the Browser tile opens full Chrome.
+- Start-page deploy: leave the bike on a service, deploy a page change, tap Home. The new
+  page appears without a reboot.

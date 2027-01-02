@@ -12,9 +12,9 @@ classes or subscriptions.
 
 | Piece | Where it lives | How changes reach the bike |
 | --- | --- | --- |
-| Start page (tiles, layout, top bar) | [`web/`](web), served by GitHub Pages at `https://guitarbedlam.github.io/bike-hub/` | Merge to `main`. The bike loads the new page next time it opens. Nothing to install. |
+| Start page (tiles, layout, top bar) | [`web/`](web), served by GitHub Pages at `https://guitarbedlam.github.io/bike-hub/` | Merge to `main`. The bike loads the new page within minutes, the next time you return to it. Nothing to install. |
 | Tile list | [`web/tiles.json`](web/tiles.json) | Same as above. |
-| Android app: web view, ride bar overlay, offline fallback | [`src/`](src), released as a signed APK | Push a `v*.*.*` tag. The app finds the release within six hours and asks for one tap on Install. |
+| Android app: web view, ride bar overlay, offline fallback | [`src/`](src), released as a signed APK | Merge to `main`. CI picks the next version, signs and publishes it; the app finds it within six hours and asks for one tap on Install. |
 
 - **Start page.** `Home.java` shows the hosted page full screen in a WebView. If the page
   can't load and isn't cached, the app shows Ride Home's native favorites with a
@@ -28,14 +28,28 @@ classes or subscriptions.
   only to the start page's own origin. The page uses it to open installed apps, open
   links in the browser, run the stopwatch and reach native screens.
 
+## Shipping a feature
+
+1. Open a pull request. CI tests it and builds the app.
+2. Merge it. Whatever changed deploys itself: `web/` to the start page, app code as a new
+   signed release. There is no version to bump and no tag to push.
+
+The two halves arrive at different times, and the app half waits for a tap on Install. So
+the start page must keep working with the app version already on the bike.
+
 ## Editing tiles
+
+Streaming services use `web` tiles by default, so the bike needs no extra APKs. If a
+service won't play in the browser, change its one entry to `app` with its package name.
+Streaming sites expect a computer: turn on Chrome's Desktop site setting on the bike (see
+[installation](docs/installation.md)).
 
 Each entry in `web/tiles.json` has a `name`, a `color` (`#rrggbb`) and a `kind`:
 
 | kind | Extra field | What a tap does |
 | --- | --- | --- |
 | `app` | `package`, the Android package name | Opens the installed app. Shows "isn't installed" otherwise. |
-| `web` | `url` (https) | Opens the site in the browser, with the ride bar on top. |
+| `web` | `url` (https) | Opens the site in the browser without tabs or an address box, with the ride bar on top. Add `"tabs": true` for the full browser. |
 | `embed` | `url` (https, an embeddable player URL) | Plays inside the start page under an 80 px ride bar. |
 | `native` | `action`: `apps`, `controls`, `settings` or `updates` | Opens that Bike Hub screen. |
 | `reload` | none | Reloads the start page. |

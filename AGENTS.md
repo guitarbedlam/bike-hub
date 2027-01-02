@@ -25,7 +25,11 @@ Bike Hub is a touch-first Android launcher. Preserve its package identity
 - Run `./scripts/test.sh` and `./build.sh` for source changes. Physically verify
   navigation/lifecycle changes on the supported Android 9 device when available;
   document limits rather than claiming unperformed tests.
-- CI must remain credential-free and eligible on every pull request. A build is
-  not authorization to install on a device, publish an APK or change repo visibility.
+- CI must remain credential-free and eligible on every pull request. Merging to `main`
+  deploys the start page and publishes the app, so only the maintainer merges. A build is
+  not authorization to merge, install on a device or change repo visibility.
+- The start page deploys before the rider installs a matching app. Keep `web/` working
+  with the last released app: add bridge fields, and never repurpose existing ones.
+- Streaming tiles default to `web`. Use `app` only for a service shown not to play there.
 - Use a short-lived task branch from the freshly fetched default branch, a focused
   pull request and passing proven checks. Preserve stronger branch protections.
